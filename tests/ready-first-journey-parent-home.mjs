@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 import {createServer} from './visual-qa/server.mjs';
 
-const {chromium}=await import(process.argv[2]?pathToFileURL(process.argv[2]).href:'playwright');
+const __pw=await import(pathToFileURL(process.argv[2]||'D:/Git PWA/Play Camp/node_modules/playwright-core/index.js').href);const chromium=__pw.chromium||__pw.default.chromium;
 const server=createServer();
 await new Promise(resolve=>server.listen(4177,'127.0.0.1',resolve));
 let browser;
@@ -30,26 +30,33 @@ try{
   await page.waitForSelector('#readyCharacterCandidateMount .takyConsult',{timeout:12000});
   assert.equal(await page.evaluate(()=>ReadyIdentityV1.get().onboardingStep),'CHARACTER');
 
-  // Current 3-round mood direction contract: all choices are explicitly made,
-  // there is no auto-derived third choice and paid generation stays locked.
-  for(const key of ['BRIGHT','IMAGINE','FOCUS']){
+  // Canonical contract (READY_WHOLE_IMPLEMENTATION_CONTRACT §19): the child makes exactly TWO direct choices
+  // (1 of 3 cards each, with an explicit confirm); the third contrast direction is derived by the system.
+  for(const key of ['FEEL_BRIGHT','LOOK_ACTIVE']){
     await page.locator('[data-taky-choice="'+key+'"]').tap();
     await page.locator('[data-taky-confirm]').tap();
   }
   await page.waitForSelector('#readyCharacterCandidateMount .takySummary',{timeout:8000});
-  const moodChoices=await page.evaluate(()=>ReadyIdentityV1.get().characterMoodDirections.selections.map(x=>x.tileKey));
-  assert.deepEqual(moodChoices,['BRIGHT','IMAGINE','FOCUS']);
-  assert.equal(await page.locator('[data-paid-lock="true"]').count(),1);
+  const moodSel=await page.evaluate(()=>ReadyIdentityV1.get().characterMoodDirections.selections.map(x=>x.tileKey));
+  assert.deepEqual(moodSel.slice(0,2),['FEEL_BRIGHT','LOOK_ACTIVE']);
+  assert.equal(moodSel.length,3);
+  assert.match(moodSel[2],/^AUTO_/);
+  assert.equal(await page.locator('[data-taky-choice]').count(),0,'auto contrast must not be offered as a third child choice');
 
   await page.waitForSelector('#rofCharacterDefer',{timeout:8000});
   await page.locator('#rofCharacterDefer').tap();
-  await page.waitForSelector('#rofExplorerNext',{timeout:8000});
-  assert.equal(await page.evaluate(()=>ReadyIdentityV1.get().onboardingStep),'EXPLORER');
-  await page.locator('button[data-guide="lumi"]').tap();
-  await page.locator('#rofExplorerNext').tap();
-  await page.waitForSelector('#rofFinish',{timeout:8000});
-  assert.equal(await page.evaluate(()=>ReadyIdentityV1.get().onboardingStep),'THEME');
-  await page.locator('button[data-theme="TODAYS_ISLAND"]').tap();
+  // Current 12-scene journey: deferring the character continues at PACK_BAG (the legacy EXPLORER/THEME screens are no longer on this path).
+  const waitStep=step=>page.waitForFunction(s=>window.ReadyIdentityV1?.get?.().onboardingStep===s,step,{timeout:12000});
+  await waitStep('PACK_BAG');
+  await page.locator('[data-rfj-gear="map"]').tap();await page.locator('[data-rfj-gear="compass"]').tap();await page.locator('#rfjNext').tap();
+  await waitStep('DEPARTURE');await page.locator('[data-rfj-route="SAIL"]').tap();await page.locator('#rfjNext').tap();
+  await waitStep('ISLAND_FIRST_SIGHT');await page.locator('#rfjNext').tap();
+  await waitStep('ISLAND_NAME');await page.locator('#rfjIslandName').fill('테스트별빛섬');await page.locator('#rfjNext').tap();
+  await waitStep('BASECAMP_DISCOVERY');await page.locator('#rfjNext').tap();
+  await waitStep('BASECAMP_NAME');await page.locator('#rfjBasecampName').fill('테스트캠프');await page.locator('#rfjNext').tap();
+  await waitStep('BASECAMP_ARRIVAL');
+  // The onboarding-photo fixture starts after the crew/first-companion scenes, so seed the facts that MAIN_INTRO_CHOICE normally records.
+  await page.evaluate(()=>ReadyIdentityV1.patch({explorerId:'lumi',explorerName:'루미',journeyTheme:'TODAYS_ISLAND'}));
 
   // The finish action intentionally reloads to the derived parent role. Keep completed
   // identity and local-first state instead of letting the disposable PHOTO fixture reseed.
@@ -59,7 +66,7 @@ try{
     Storage.prototype.setItem=function(k,v){if(k!=='readyset_identity_v1')return set.call(this,k,v)};
     document.addEventListener('DOMContentLoaded',()=>{Storage.prototype.clear=clear;Storage.prototype.setItem=set},{once:true});
   });
-  await page.locator('#rofFinish').tap();
+  await page.locator('#rfjNext').tap();
   await page.waitForLoadState('load',{timeout:12000});
   await page.waitForFunction(()=>window.ReadyIdentityV1?.isReady?.()===true,{timeout:12000});
   await page.waitForSelector('#readyParentSetupHub',{timeout:12000});

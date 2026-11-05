@@ -5,8 +5,8 @@ const coreSource = fs.readFileSync('ready-home-homework-mvp-v1.js', 'utf8');
 const runtimeSource = fs.readFileSync('ready-runtime-v07.js', 'utf8');
 const store = new Map();
 const state = {activeSession:null};
-const context = vm.createContext({console, structuredClone, Date, Math, URL, URLSearchParams,
-  location:{search:''}, state, save(){}, completeSession(){}, nav(){},
+const context = vm.createContext({console, structuredClone, Event, Date, Math, URL, URLSearchParams,
+  location:{search:''}, dispatchEvent(){}, state, save(){}, completeSession(){}, nav(){},
   localStorage:{getItem:key=>store.get(key), setItem:(key,value)=>store.set(key,value)},
   document:{documentElement:{dataset:{}}, getElementById:()=>null, querySelector:()=>null}
 });
@@ -14,11 +14,12 @@ context.window = context;
 // Expose real runtime operations while omitting browser-only boot wiring.
 const runtimeHarnessSource = runtimeSource.slice(0, runtimeSource.lastIndexOf("  if(document.readyState"));
 vm.runInContext(runtimeHarnessSource + `
-window.ReadySetRev07 = {contract:()=>state.activeSession?.rev07 || null, switchTask, setTaskState};
+window.ReadySetRev07 = {contract:()=>state.activeSession?.rev07 || null, switchTask, setTaskState, reconcileHostTasks:()=>{ensureContract();return reconcileHostTasks()}};
 })();`, context);
 context.ReadyBaseRuntimeV1 = {
   start(){ state.activeSession = {id:'real-session', startAt:Date.now(), tasks:[]}; },
-  publishPlannerResult(){ return null; }
+  publishPlannerResult(){ return null; },
+  activatePlannerTask(){ return true; }
 };
 vm.runInContext(coreSource, context);
 const api = context.ReadyHomeHomeworkMVPV1;

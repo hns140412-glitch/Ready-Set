@@ -64,7 +64,9 @@
     const btn=document.createElement('button');btn.id='rofCharacterDefer';btn.type='button';btn.className='rof-defer';btn.innerHTML='<b>캐릭터는 나중에 완성하고 계속</b><small>지금은 비용 없이 인트로·시간표·숙제 기능부터 사용할 수 있어요.</small>';
     const back=sky.querySelector('.firstRunBack');sky.insertBefore(btn,back||null);
     btn.onclick=()=>{
-      patch({characterSetupState:'DEFERRED_NO_COST',characterCandidateState:'DEFERRED',status:'CHARACTER_DEFERRED',onboardingStep:window.ReadyFirstJourneyScenesV1?'PACK_BAG':'EXPLORER'});renderStep();
+      patch({characterSetupState:'DEFERRED_NO_COST',characterCandidateState:'DEFERRED',status:'CHARACTER_DEFERRED',onboardingStep:window.ReadyFirstJourneyScenesV1?'PACK_BAG':'EXPLORER'});
+      // PACK_BAG and later scenes are owned by the identity shell/first-journey scenes, not by renderStep().
+      if(window.ReadyFirstJourneyScenesV1)window.ReadyIdentityV1?.render?.();else renderStep();
     };
   }
   function explorer(r,i){

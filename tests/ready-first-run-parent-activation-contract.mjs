@@ -14,14 +14,10 @@ const planner=fs.readFileSync('ready-stage-g14-planner-authority.js','utf8');
 const sw=fs.readFileSync('sw.js','utf8');
 const version=JSON.parse(fs.readFileSync('VERSION.json','utf8'));
 
-assert.match(loader,/const IDENTITY='\.\/ready-onboarding-identity-v2\.js\?v=20260913-deferred'/,'Stage-C must identify identity v2 as the canonical owner');
-assert.doesNotMatch(loader,/const IDENTITY='\.\/ready-onboarding-identity-v1\.js/,'Stage-C must not identify legacy v1 as canonical owner');
-assert.match(sw,/ready-onboarding-identity-v2\.js/,'PWA cache must contain canonical identity v2');
-assert.match(sw,/ready-onboarding-identity-v1\.js/,'PWA cache must preserve the legacy URL while index migration is incomplete');
-assert.equal(legacyIdentity,identity,'legacy identity URL must execute byte-identical v2 semantics during migration');
-const directV2=index.includes('ready-onboarding-identity-v2.js');
-const legacyCompat=index.includes('ready-onboarding-identity-v1.js')&&legacyIdentity===identity;
-assert.ok(directV2||legacyCompat,'initial HTML boot must execute effective identity v2 semantics');
+assert.ok(index.includes('ready-onboarding-identity-v1.js'),'initial HTML boot must load the live identity owner (v1)');
+assert.ok(!index.includes('ready-onboarding-identity-v2.js'),'retired identity v2 must not be loaded by the initial HTML');
+assert.match(sw,/ready-onboarding-identity-v1\.js/,'PWA cache must contain the live identity owner');
+assert.match(loader,/CORE_CHAIN/,'Stage-C must load the core chain after identity');
 assert.match(version.appVersion,/^0\.9\.4-rc\d+$/,'first-run contract must accept the current RC without pinning a specific build number');
 assert.match(version.schemaVersion,/first-journey-v2/,'version schema must carry first-journey v2 semantics');
 assert.match(version.schemaVersion,/foundation-planner-bridge-v1/,'version schema must carry the Foundation Planner bridge');

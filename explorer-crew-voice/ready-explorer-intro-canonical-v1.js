@@ -90,7 +90,7 @@
  function drawExplorer(el,record){
    status.state='EXPLORER';currentId=CORE6.includes(record.explorerId)?record.explorerId:(CORE6.includes(currentId)?currentId:null);
    el.innerHTML='<div class="rc-intro firstRunSky" data-rc-screen="EXPLORER">'+
-     '<span>4 / 5 · FIRST ENCOUNTER</span><h1>오늘 함께 만날 탐험대원은?</h1>'+
+     '<span>2 / 12 · FIRST ENCOUNTER</span><h1>오늘 함께 만날 탐험대원은?</h1>'+
      '<p>여섯 탐험대원을 차례로 눌러 만나 봐. 모두 만나고 나면 출발 준비를 할 수 있어.</p>'+
      '<div class="rc-crew-grid">'+CORE6.map(id=>{
        const row=pick.get(id);
@@ -112,7 +112,7 @@
      if(!currentId||new Set((root.ReadyIdentityV1.get().introSeenCrewIds||[]).filter(x=>CORE6.includes(x))).size!==CORE6.length)return;
      engine().stop();
      root.ReadyIdentityV1.patch({onboardingStep:root.ReadyFirstJourneyScenesV1?'MAIN_INTRO_CHOICE':'THEME',
-       status:'CORE6_FIRST_MEETING_COMPLETE'});
+       introEncounterPickId:currentId,status:'CORE6_FIRST_MEETING_COMPLETE'});
      status.confirmations++;
      if(root.ReadyFirstJourneyScenesV1)root.ReadyFirstJourneyScenesV1.render();
      else root.ReadyIdentityV1.render();

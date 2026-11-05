@@ -32,11 +32,11 @@ assert.deepEqual(plain(F.plan({...input,pace:{fastCompletion:true}}).candidates.
 assert.equal(F.condition({selfReportedTired:true,location:'ignored'}).noSurveillance,true);
 let b={id:'b',state:'CAPTURING',items:[]};b=F.capture(b,'ADD',{id:'photo',path:'CAMERA'});assert.equal(b.next,'IMMEDIATE_NEXT');assert.throws(()=>F.capture(b,'COMMIT',{reviewed:true,facts:[]}));b=F.capture(b,'ANALYZE');b=F.capture(b,'RESULT',{retakeIds:['photo']});assert.throws(()=>F.capture(b,'RETAKE',{id:'other'}));b=F.capture(b,'RETAKE',{id:'photo'});b=F.capture(b,'ANALYZE');b=F.capture(b,'RESULT',{});b=F.capture(b,'COMMIT',{reviewed:true,facts:[{id:'a',title:'Original facts'}]});assert.equal(b.state,'COMMITTED');
 for(const file of ['ready-stage-e.js','ready-stage-g14-planner-authority.js','ready-stage-d-base-v1.js'])assert.match(fs.readFileSync(file,'utf8'),/ReadyFoundationV1\?\.enabled/);
-assert.match(fs.readFileSync('ready-stage-c.js','utf8'),/AFTER_IDENTITY=\['\.\/ready-foundation-v1.js','\.\/ready-foundation-control-v1.js'/);
+assert.match(fs.readFileSync('ready-stage-c.js','utf8'),/CORE_CHAIN\s*=\s*\[[^\]]*'\.\/ready-foundation-v1\.js',\s*'\.\/ready-foundation-control-v1\.js'/);
 console.log('PASS foundation: profiles, revisions, overrides, adapters, source loss, authority, Planner, capture, loader guards');
 // Runtime boundary: projection publishing uses existing planner, never canonical session storage.
 const store=new Map();const writes=[];
-const runtime=vm.createContext({URLSearchParams,location:{search:'?role=parent'},Date,JSON,Event:class {},CustomEvent:class {},MutationObserver:class {observe(){}},document:{body:{},querySelector(){return null}},localStorage:{getItem:k=>store.get(k)||null,setItem(k,v){writes.push(k);store.set(k,v)}}});
+const runtime=vm.createContext({setTimeout,clearTimeout,URLSearchParams,location:{search:'?role=parent'},Date,JSON,Event:class {},CustomEvent:class {},MutationObserver:class {observe(){}},document:{body:{},documentElement:{dataset:{}},querySelector(){return null}},localStorage:{getItem:k=>store.get(k)||null,setItem(k,v){writes.push(k);store.set(k,v)}}});
 runtime.window=runtime;runtime.dispatchEvent=()=>{};
 vm.runInContext(fs.readFileSync('ready-foundation-v1.js','utf8'),runtime);vm.runInContext(fs.readFileSync('ready-foundation-control-v1.js','utf8'),runtime);
 const C=runtime.ReadyFoundationControlV1,R=runtime.ReadyFoundationV1;

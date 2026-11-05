@@ -86,6 +86,12 @@
    let selectedId=null;
    const body='<div class="rfj-crew-grid">'+crew.map(([id,name])=>`<button type="button" class="rfj-choice" data-rfj-primary="${id}" aria-pressed="false"><img src="./characters/ui_cutouts/${id}.png" alt=""><b>${name}</b></button>`).join('')+'</div><p class="rfj-note">여섯 명 모두 계속 함께합니다. 지금은 첫 동행 희망 1명만 고르며, 관계·친밀도와 정식 주 동행 확정은 중앙 탐험대 엔진에서 별도로 처리합니다.</p>';
    const next=screen(root,step,3,'첫 동행, 한 명을 골라요','여섯 친구 중 처음 함께 출발하고 싶은 대원 한 명을 골라요.',body,'이 친구와 첫 탐험 시작');
+   // Carry over the crew member picked in the first-encounter step; the user only confirms or changes it.
+   if(crew.some(([id])=>id===record.introEncounterPickId)){
+    selectedId=record.introEncounterPickId;
+    root.querySelectorAll('[data-rfj-primary]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.rfjPrimary===selectedId)));
+    next.disabled=false;
+   }
    root.querySelectorAll('[data-rfj-primary]').forEach(button=>button.onclick=()=>{
     selectedId=button.dataset.rfjPrimary;
     root.querySelectorAll('[data-rfj-primary]').forEach(item=>

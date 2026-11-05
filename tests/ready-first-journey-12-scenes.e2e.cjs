@@ -32,7 +32,9 @@ const port=48871;
   await page.waitForFunction(()=>!document.querySelector('#rcConfirmEncounter')?.disabled,{timeout:10000});
   await page.locator('#rcConfirmEncounter').click();await wait('MAIN_INTRO_CHOICE');
   await page.waitForSelector('[data-rfj-primary="nova"]');await shot('03_CREW');
-  if(!(await page.locator('#rfjNext').isDisabled()))throw Error('FIRST_MAIN_NOT_EXPLICITLY_SELECTED');
+  // The crew member picked in the first-encounter step (dubi) is carried over; user confirms or changes it.
+  const prefilled=await page.evaluate(()=>({sel:Array.from(document.querySelectorAll('[data-rfj-primary][aria-pressed="true"]')).map(x=>x.dataset.rfjPrimary),enabled:!document.querySelector('#rfjNext')?.disabled}));
+  if(prefilled.sel.join(',')!=='dubi'||!prefilled.enabled)throw Error('ENCOUNTER_PICK_NOT_CARRIED_OVER '+JSON.stringify(prefilled));
   for(const width of [320,390,430]){
     await page.setViewportSize({width,height:844});
     if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('INTRO_HORIZONTAL_OVERFLOW_'+width);
