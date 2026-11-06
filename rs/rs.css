@@ -666,3 +666,7 @@ button:focus-visible,label:focus-within { outline:3px solid #d9a441; outline-off
 .pd-frame { left: 50%; width: auto; aspect-ratio: 1; height: 91%; transform: translateX(-50%); }
 .gd-photo.pd { max-height: 170px; }
 @media (max-height: 700px) { .arrival-crew p { display: none; } .arrival-crew { padding-top: 4px; } }
+
+/* arrival: child's own photo as on-device cartoon in a hood frame */
+.arrival-cards .ac-me { flex: 1 1 auto; min-height: 0; width: 88%; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px; }
+.arrival-cards .ac-me img { transform: none; width: 100%; height: auto; max-height: 100%; aspect-ratio: .86; object-fit: cover; border: 5px solid var(--hood, var(--navy)); border-radius: 48% 48% 24% 24%; background: #fff; box-shadow: 0 6px 14px rgba(22, 46, 102, .25); }

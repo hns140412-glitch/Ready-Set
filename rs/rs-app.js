@@ -676,6 +676,40 @@
     if (s === 'ob5') return !!d.theme;
     return true;
   }
+  // On-device cartoon look for the child's photo (no upload): smooth, posterize, ink edges, per-style tint.
+  function toonify(src, v) {
+    return new Promise((res, rej) => {
+      const im = new Image();
+      im.onload = () => {
+        const S = 240, c = document.createElement('canvas'); c.width = c.height = S;
+        const x = c.getContext('2d'), m = Math.min(im.width, im.height);
+        x.drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, S, S);
+        const d = x.getImageData(0, 0, S, S), p = d.data;
+        let b = new Uint8ClampedArray(p);
+        for (let pass = 0; pass < 2; pass++) {
+          const a = b.slice();
+          for (let y = 1; y < S - 1; y++) for (let q = 1; q < S - 1; q++) for (let k = 0; k < 3; k++) {
+            let t = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) t += a[((y + dy) * S + q + dx) * 4 + k];
+            b[(y * S + q) * 4 + k] = t / 9;
+          }
+        }
+        const g = new Float32Array(S * S);
+        for (let i = 0; i < S * S; i++) g[i] = b[i * 4] * .3 + b[i * 4 + 1] * .59 + b[i * 4 + 2] * .11;
+        const T = [[1.06, 1.0, .9, 1.25], [.92, 1.0, 1.08, 1.15], [1.1, .98, .88, 1.45]][v];
+        const qz = n => Math.min(255, Math.round(n / 42) * 42 + 18);
+        for (let y = 0; y < S; y++) for (let q = 0; q < S; q++) {
+          const i = y * S + q;
+          const e = (y > 0 && q > 0 && y < S - 1 && q < S - 1) ? Math.hypot(g[i + 1] - g[i - 1], g[i + S] - g[i - S]) : 0;
+          let r = b[i * 4], gg = b[i * 4 + 1], bb = b[i * 4 + 2]; const l = (r + gg + bb) / 3;
+          r = l + (r - l) * T[3]; gg = l + (gg - l) * T[3]; bb = l + (bb - l) * T[3];
+          const ink = e > 26 ? .4 : 1;
+          p[i * 4] = qz(r * T[0]) * ink; p[i * 4 + 1] = qz(gg * T[1]) * ink; p[i * 4 + 2] = qz(bb * T[2]) * ink;
+        }
+        x.putImageData(d, 0, 0); res(c.toDataURL('image/jpeg', .86));
+      };
+      im.onerror = rej; im.src = src;
+    });
+  }
   function vOb() {
     const d = UI.draft; const s = UI.screen; const g = CREW.get(d.guide);
     const wrap = (bg, body) => `<section class="screen gd gd-${s}"><div class="gd-bg">${sceneBg(bg)}</div><div class="gd-card">${body}</div></section>`;
@@ -713,8 +747,9 @@
     }
     if (s === 'obArrival') {
       const choice = d.character || 'A', hood = d.hood || 'navy';
+      if (d.photo && !(UI.toon && UI.toon.src === d.photo)) { const src = d.photo; UI.toon = { src, v: [] }; Promise.all([0, 1, 2].map(v => toonify(src, v))).then(v => { if (UI.toon && UI.toon.src === src) { UI.toon.v = v; if (UI.screen === 'obArrival') render(); } }).catch(() => {}); }
       return wrap('camp', `${gdHead('3+', '나의 캐릭터 도착!', '함께 떠날 나의 모습을 골라주세요.')}
-        <div class="arrival-cards hood-${hood}">${[['A','밝고 든든한 탐험가','좋은 친구들과 어디든 갈 수 있어!'],['B','호기심 많은 탐험가','음…! 더 재밌는 게 기다리고 있어!'],['C','에너지 넘치는 탐험가','언제나, 더 멀리! 더 즐겁게!']].map(([k,t,q],i)=>`<button data-act="obCharacter" data-k="${k}" class="${choice===k?'on':''}" aria-pressed="${choice===k}" aria-label="${k} ${t}"><span class="ac-tag"><b>${k}</b>${t}</span><i class="ac-check" aria-hidden="true">✓</i><img src="${CREW.core[i].img}" alt=""><em>“${q}”</em></button>`).join('')}</div>
+        <div class="arrival-cards hood-${hood}">${[['A','밝고 든든한 탐험가','좋은 친구들과 어디든 갈 수 있어!'],['B','호기심 많은 탐험가','음…! 더 재밌는 게 기다리고 있어!'],['C','에너지 넘치는 탐험가','언제나, 더 멀리! 더 즐겁게!']].map(([k,t,q],i)=>`<button data-act="obCharacter" data-k="${k}" class="${choice===k?'on':''}" aria-pressed="${choice===k}" aria-label="${k} ${t}"><span class="ac-tag"><b>${k}</b>${t}</span><i class="ac-check" aria-hidden="true">✓</i>${d.photo ? `<span class="ac-me"><img src="${(UI.toon && UI.toon.src === d.photo && UI.toon.v[i]) || d.photo}" alt="${k} 모습의 나"></span>` : `<img src="${CREW.core[i].img}" alt="">`}<em>“${q}”</em></button>`).join('')}</div>
         <div class="arrival-crew" aria-hidden="true">${CREW.core.map(c=>`<img src="${c.img}" alt="">`).join('')}<p>다른 우리가,<br>더 멋진 이야기를 만든다!</p></div>
         <p class="gd-label">후드 색상</p><div class="hood-options">${[['navy','네이비'],['gold','골드'],['forest','숲 초록'],['rose','로즈']].map(([k,n])=>`<button class="hood-${k} ${hood===k?'on':''}" data-act="obHood" data-k="${k}" aria-pressed="${hood===k}" aria-label="${n}"><i></i><span>${n}</span></button>`).join('')}</div>
         <p class="gd-hand">나만의 모습으로, 새로운 이야기를 시작해요!</p>
