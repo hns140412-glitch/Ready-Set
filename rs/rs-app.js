@@ -200,7 +200,7 @@
     try { navigator.vibrate && navigator.vibrate([180, 90, 180]); } catch (e) { /* noop */ }
   }
   /* ---------------- crew voice lines (REV06 §31-35): rs/voice/<crew>/<key>.mp3, ElevenLabs ---------------- */
-  const VTAG = '20261125c';
+  const VTAG = '20261130b';
   const REC_TXT = {
     'rec-intro': '오? 녹음할 시간이군.', 'rec-alone': '잠깐… 오늘은 나 혼자 듣기 좀 아까운데?', 'rec-fetch': '같이 들어줄 친구 좀 잡아올게!',
     'rec-back': '잡아왔다!', 'g-arrive': '나는 그냥 지나가고 있었는데?', 'rec-listen': '됐고, 이것 좀 같이 들어봐.',
@@ -271,6 +271,63 @@
   const OUTCOMES = [['COMPLETED', '다 했어요'], ['PARTIAL', '조금 남았어요'], ['DEFERRED', '다음에'], ['WAITING_FOR_PARENT', '도움이 필요해요'], ['BLOCKED', '막혔어요']];
   const OUT_LAB = { COMPLETED: ['완료', ''], PARTIAL: ['일부', 'p'], DEFERRED: ['다음에', 'd'], WAITING_FOR_PARENT: ['도움 필요', 'w'], BLOCKED: ['막힘', 'b'] };
   const CARRY_LAB = { PARTIAL: '조금 남음', DEFERRED: '미뤄둠', WAITING_FOR_PARENT: '도움 필요', BLOCKED: '막힘' };
+  /* ---------- badges (TAKY central 60-badge codex; the server decides, Ready only reports what the child did) ---------- */
+  function badgeReport(s, rec, ctx) {
+    const B = globalThis.RsBadges; if (!B) return;
+    let p; try { p = B.report(s, rec, ctx); } catch (e) { return; }
+    p.then(got => badgeGot(got)).catch(() => {});
+  }
+  function badgeGot(got) {
+    if (!got || !got.length) return;
+    UI.badgeQ = (UI.badgeQ || []).concat(got); UI.badgeList = null;
+    if (!UI.ov) render();
+  }
+  function badgeFlush() { const B = globalThis.RsBadges; if (B && B.pending()) B.flush().then(badgeGot).catch(() => {}); }
+  async function badgeLoad() {
+    const B = globalThis.RsBadges; if (!B || UI.badgeLoading) return;
+    UI.badgeLoading = true; const r = await B.list().catch(() => ({ ok: false })); UI.badgeLoading = false;
+    UI.badgeList = r.ok ? r : { ok: false, state: r.state || 'BADGE_SERVER_ERROR' };
+    if (UI.screen === 'badges' || UI.screen === 'settings') render();
+  }
+  const BADGE_CAT = { ALL: '전체', POCKET: '작은 순간', FIELD: '현장', EXPEDITION: '원정', SECRET: '비밀' };
+  const BADGE_APP = { READY_SET: '레디앤셋', HIDE_SEEK: '숨바꼭질', SNAP_POP: '스냅앤팝', LEARNING_ENGINE_CORE: '학습' };
+  // first award = no star yet; each later different exploration adds one (five move it up a tier)
+  const BADGE_TIER = { GREEN: '', BLUE: '파랑', RED: '빨강', GOLD: '금빛', PLATINUM: '백금' };
+  function badgeStars(b) { return b.earned && (b.stars || BADGE_TIER[b.tier]) ? `<span class="bdg-stars" aria-label="${b.count}번 받음">${BADGE_TIER[b.tier] ? BADGE_TIER[b.tier] + ' ' : ''}${'★'.repeat(b.stars)}</span>` : ''; }
+  function vBadges() {
+    const L = UI.badgeList; if (!L && globalThis.TAKY_FAMILY_RUNTIME) void badgeLoad();
+    const cat = UI.badgeCat || 'ALL', only = UI.badgeOnly || 'ALL';
+    let body;
+    if (!globalThis.TAKY_FAMILY_RUNTIME) body = `<div class="empty"><b>가족 탐험대에 합류하면 배지를 모아요</b><span>배지는 탐험본부에 안전하게 쌓여요.</span><button class="cta" style="max-width:240px" data-act="takyFamily">합류하기</button></div>`;
+    else if (!L) body = '<p class="hint" style="text-align:center;margin-top:40px">배지 도감을 펼치는 중…</p>';
+    else if (!L.ok) body = `<div class="empty"><b>배지 도감을 못 열었어요</b><span>${L.state === 'SESSION_EXPIRED' || L.state === 'PENDING_TAKY_SESSION' ? '가족 탐험대에 다시 합류해 주세요.' : '잠시 뒤에 다시 열어 주세요.'}</span><button class="cta" style="max-width:240px" data-act="badgeRetry">다시 열기</button></div>`;
+    else {
+      const items = L.badges.filter(b => (cat === 'ALL' || b.category === cat) && (only === 'ALL' || (only === 'EARNED') === b.earned));
+      body = `<div class="bdg-prog"><b>${L.earned}</b><span>/ ${L.total}</span><i style="--p:${(L.earned / L.total * 100).toFixed(1)}%"></i></div>
+        <div class="bdg-filters"><div class="seg">${Object.entries(BADGE_CAT).map(([k, l]) => `<button class="${cat === k ? 'on' : ''}" data-act="badgeCat" data-k="${k}">${l}</button>`).join('')}</div>
+        <div class="seg">${[['ALL', '모두'], ['EARNED', '받은 것'], ['LOCKED', '아직']].map(([k, l]) => `<button class="${only === k ? 'on' : ''}" data-act="badgeOnly" data-k="${k}">${l}</button>`).join('')}</div></div>
+        <div class="bdg-grid">${items.map(b => `<button class="bdg ${b.earned ? 'on' : ''}" data-act="badgeOpen" data-slot="${b.slot}"><img src="${esc(b.art_url)}" alt="" loading="lazy"><b>${b.earned ? esc(b.title) : '???'}</b>${badgeStars(b)}</button>`).join('') || '<p class="hint">여기에는 아직 배지가 없어요</p>'}</div>`;
+    }
+    return `<section class="screen warm badges">
+      <div class="top"><button class="back" data-act="nav" data-to="settings" aria-label="뒤로">${I.back}</button><h1>배지 도감</h1></div>
+      <div class="grow" style="overflow-y:auto">${body}</div>
+      ${vNav('settings')}</section>`;
+  }
+  function vBadgeOv() {
+    const q = UI.badgeQ || [], one = UI.badgeOne;
+    const b = one || q[0]; if (!b) return '';
+    const got = !one, earned = one ? one.earned : true, star = got && !b.first;
+    const where = one && !earned ? `<p class="bdg-how">${esc(BADGE_APP[b.app_id] || '탐험')}에서 찾을 수 있어요</p>` : '';
+    return `<div class="dim bdg-dim" data-act="badgeNext"><div class="bdg-card ${got ? 'new' : ''} ${earned ? '' : 'locked'}" data-stop>
+      ${got && RV ? rvFx(seasonKey(), 22, true) : ''}
+      <small>${got ? (star ? '배지에 별이 하나 더!' : '새 배지를 받았어요!') : esc(BADGE_CAT[b.category] || '')}</small>
+      <img src="${esc(b.art_url)}" alt="">
+      <h3>${earned ? esc(b.title) : '아직 숨겨진 배지'}</h3>
+      <p>${esc(b.detail)}</p>${where}
+      ${earned ? `<p class="bdg-meta">${badgeStars(b) ? badgeStars(b) + ' · ' : ''}${b.count}번 받았어요</p>` : ''}
+      <button class="cta" data-act="badgeNext">${got && q.length > 1 ? '다음 배지 보기' : got ? '배지 도감 보기' : '닫기'}</button>
+    </div></div>`;
+  }
   function finalize() {
     const s = S.session; if (!s || s.endAt) return; // exactly one finalization path
     // SESSION_END != TASK_COMPLETE: ending never decides a task's result. Every task must be answered by the child first.
@@ -281,7 +338,7 @@
     const f = focusMs(s);
     const rec = {
       id: s.id, startAt: s.startAt, endAt: s.endAt, targetMs: s.targetMs, focusMs: f, pausedMs: pausedMs(s, now), pauseCount: s.pauses.length,
-      tasks: s.tasks.map(t => ({ cat: t.cat, item: t.item, detail: t.detail, outcome: t.outcome, root: t.root || t.id, todo: t.todo || null, lapMs: s.laps ? lapMs(s, t.id, now) : null })), moods: s.moods, sys: s.sys, recDone: s.recDone, recFile: s.recFile, guide: S.profile.guide
+      tasks: s.tasks.map(t => Object.assign({ cat: t.cat, item: t.item, detail: t.detail, outcome: t.outcome, root: t.root || t.id, todo: t.todo || null, lapMs: s.laps ? lapMs(s, t.id, now) : null }, t.extra ? { extra: true } : {})), moods: s.moods, sys: s.sys, recDone: s.recDone, recFile: s.recFile, guide: S.profile.guide
     };
     rec.state = reaction(rec);
     plFinish(s, now, f);
@@ -291,14 +348,15 @@
     s.tasks.forEach(t => { if (t.outcome !== 'COMPLETED') { const root = t.root || t.id, prev = old.find(c => c.root === root); S.carry.push({ root, cat: t.cat, item: t.item, detail: t.detail, todo: t.todo || null, outcome: t.outcome, from: s.id, at: now, n: (prev ? prev.n : 0) + 1 }); } });
     S.plan.tasks = []; // the plan was this exploration's setup; finished tasks must not show again as today's to-do
     S.records.unshift(rec); S.records = S.records.slice(0, 400); S.result = rec.id; S.session = null; save(); // local save before any share
+    badgeReport(s, rec, { carryBefore: old, carryAfter: S.carry, week: S.week || {} });
     bgmStop(); cleanupMic();
     go('result');
     rvOpen('session', { rec, records: S.records });
   }
   function reaction(r) {
-    const done = r.tasks.filter(t => t.outcome === 'COMPLETED').length;
-    if (!done) return 'STOPPED';
-    if (done < r.tasks.length) return 'PARTIAL_COMPLETE';
+    const plan = r.tasks.filter(t => !t.extra), done = plan.filter(t => t.outcome === 'COMPLETED').length; // a "하나 더" extra never lowers the result
+    if (!done && !r.tasks.some(t => t.outcome === 'COMPLETED')) return 'STOPPED';
+    if (done < plan.length) return 'PARTIAL_COMPLETE';
     if (r.pauseCount >= 3 || r.pausedMs >= 5 * 60000) return 'INTERRUPTED_BUT_COMPLETE';
     if (r.focusMs <= r.targetMs * .85) return 'EXCELLENT_FLOW';
     if (r.focusMs <= r.targetMs) return 'ON_TARGET';
@@ -563,7 +621,7 @@
     // Web fonts are split into unicode-range subsets: load the ones that hold the card's actual Hangul, or canvas falls back per syllable.
     const tTxt = ['탐험 시작 전, 응원 요청!', data.head, shareName(P), gd.name].join(''), hTxt = `“${data.say}”`;
     try { await Promise.all([document.fonts.load('56px Jua', tTxt), document.fonts.load('40px "Gamja Flower"', hTxt)]); } catch (e) { /* system fallback */ }
-    const [scene, crew, me] = await Promise.all([loadImg('rs/scenes/camp.webp?v=20261125c'), loadImg(gd.img), loadImg(profImg(P))]);
+    const [scene, crew, me] = await Promise.all([loadImg('rs/scenes/camp.webp?v=20261130b'), loadImg(gd.img), loadImg(profImg(P))]);
     // parchment + expedition scene band
     const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#fbf3e1'); bg.addColorStop(1, '#efe0bd'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     if (scene) { const sh = scene.width * 420 / W; g.save(); g.globalAlpha = .9; g.drawImage(scene, 0, scene.height * .35, scene.width, sh, 0, 0, W, 420); g.restore();
@@ -693,7 +751,7 @@
       if (it) return `<button class="wk-cell ${it.k}" ${pos} data-act="wkCell" data-key="${key}"><b>${esc(it.t)}</b><span>${it.e}</span></button>`;
       return `<button class="wk-cell free empty" ${pos} data-act="wkCell" data-key="${key}" aria-label="${WK_DAYS[i]}요일 ${s === 'am' ? '오전' : s === 'pm' ? '오후' : '저녁'} 일정 정하기"><b>자유 시간</b><span>⛰️</span></button>`;
     };
-    const week = `<div class="wk-head"><img class="wk-map" src="rs/art/home-map.webp?v=20261125c" alt=""><h1>이번 주 여정</h1><p class="wk-sub">오늘도 한 걸음, 더 멋진 너의 이야기를!</p><img class="wk-tent" src="rs/art/home-tent.webp?v=20261125c" alt=""><p class="wk-motto">Same Sky,<br>Different Stories,<br>Together.</p></div>
+    const week = `<div class="wk-head"><img class="wk-map" src="rs/art/home-map.webp?v=20261130b" alt=""><h1>이번 주 여정</h1><p class="wk-sub">오늘도 한 걸음, 더 멋진 너의 이야기를!</p><img class="wk-tent" src="rs/art/home-tent.webp?v=20261130b" alt=""><p class="wk-motto">Same Sky,<br>Different Stories,<br>Together.</p></div>
       <div class="wk-grid">
         ${ti >= 0 ? `<i class="wk-colmark" style="grid-area:1/${ti + 2}/5/${ti + 3}"></i>` : ''}
         ${days.map((d, i) => { const k = ymd(d); return `<button class="wk-day ${i === ti ? 'today' : ''}" style="grid-area:1/${i + 2}" data-act="homeDay" data-day="${k}"><b>${WK_DAYS[i]}</b><small>${i === ti ? '오늘' : `${d.getMonth() + 1}/${d.getDate()}`}</small>${recOf(k).length ? '<i class="wk-dot" aria-label="탐험 기록 있음"></i>' : ''}</button>`; }).join('')}
@@ -703,7 +761,7 @@
       <button class="wk-cheer" data-act="rvWeekHome" aria-label="이번 주 여정 기록 열기"><span aria-hidden="true">⛰️</span>지금의 너도, 멋지게 성장하고 있어!<span aria-hidden="true">🌤️</span></button>
       `;
     const day = UI.homeDay || todayKey, dd = new Date(day + 'T12:00:00'), daily = recOf(day);
-    const dayBody = `<div class="wk-head"><img class="wk-map" src="rs/art/home-map.webp?v=20261125c" alt=""><h1>오늘의 탐험길</h1><p class="wk-sub">작은 계획이, 좋은 하루를 만들어요.</p><img class="wk-tent" src="rs/art/home-tent.webp?v=20261125c" alt=""><p class="wk-motto">Same Sky,<br>Different Stories,<br>Together.</p></div>
+    const dayBody = `<div class="wk-head"><img class="wk-map" src="rs/art/home-map.webp?v=20261130b" alt=""><h1>오늘의 탐험길</h1><p class="wk-sub">작은 계획이, 좋은 하루를 만들어요.</p><img class="wk-tent" src="rs/art/home-tent.webp?v=20261130b" alt=""><p class="wk-motto">Same Sky,<br>Different Stories,<br>Together.</p></div>
       <div class="journey-range"><button data-act="weekMove" data-d="-1" aria-label="이전 날">‹</button><b>${fmt(dd)} (${'일월화수목금토'[dd.getDay()]})</b><button data-act="weekMove" data-d="1" aria-label="다음 날">›</button></div>
       <div class="day-route"><div class="timeline">${daily.map(r => `<article><time>${hhmm(r.startAt)}</time><div><b>${esc(r.tasks.map(t => t.item).join(' · '))}</b><small>${mmss(r.focusMs)} 탐험 기록</small></div></article>`).join('')}<article class="current"><time>${day === todayKey ? hhmm(Date.now()) : '탐험'}</time><div><b>${planTxt ? esc(planTxt) : '새로운 탐험을 시작해요'}</b><button data-act="goSetup">시작하기 →</button></div></article></div></div>
       <div class="week-summary"><h2>이번 주 요약</h2><div><span>기록한 탐험<b>${tasks.length}개</b></span><span>실제 집중 시간<b>${(m => m > 0 && m < 60000 ? '1분 미만' : `${Math.round(m / 60000)}분`)(weekRecs.reduce((n, r) => n + r.focusMs, 0))}</b></span><span class="summary-ring" style="--rate:${rate}%"><strong>${rate}%</strong><small>완료율</small></span></div></div>
@@ -711,16 +769,16 @@
     const ek = UI.wkEdit, pick = ek ? `<div class="wk-pick" role="dialog" aria-label="일정 정하기"><div class="wk-pick-card"><h2>${WK_DAYS[+ek.split('-')[0]]}요일 ${{ am: '오전', pm: '오후', ev: '저녁' }[ek.split('-')[1]]} 일정</h2><p>매주 같은 요일에 반복돼요.</p><div class="wk-pick-grid">${WK_KINDS.map((k, i) => `<button class="wk-cell ${k.k} ${wk[ek] && wk[ek].t === k.t ? 'on' : ''}" data-act="wkSet" data-i="${i}"><b>${k.t}</b><span>${k.e}</span></button>`).join('')}</div><div class="wk-pick-row"><button class="gd-btn" data-act="wkSet" data-i="-1">비우기</button><button class="gd-btn navy" data-act="wkClose">닫기</button></div></div></div>` : '';
     return `<section class="screen wk">
       <div class="wk-bg"><img src="rs/scenes/home-header.webp" alt=""></div>
-      <header class="wk-top"><img class="wk-art" src="rs/art/home-top.webp?v=20261125c" alt="TAKY Ready &amp; Set. 좋은 친구와 어디든 멋진 이야기가 시작돼!"><button class="wk-me" data-act="nav" data-to="settings" aria-label="내 정보"><img src="${profImg(P) || g.face}" alt=""></button></header>
+      <header class="wk-top"><img class="wk-art" src="rs/art/home-top.webp?v=20261130b" alt="TAKY Ready &amp; Set. 좋은 친구와 어디든 멋진 이야기가 시작돼!"><button class="wk-me" data-act="nav" data-to="settings" aria-label="내 정보"><img src="${profImg(P) || g.face}" alt=""></button></header>
       <div class="wk-card">${UI.homeView === 'day' ? dayBody : week}</div>
-      <div class="wk-props"><img src="rs/art/home-props.webp?v=20261125c" alt=""><button class="wk-cta" data-act="homeView" data-k="${UI.homeView === 'day' ? 'week' : 'day'}">${I.cal}<span>${UI.homeView === 'day' ? '이번 주 보기' : '오늘 보기'}</span><b aria-hidden="true">›</b></button></div>
+      <div class="wk-props"><img src="rs/art/home-props.webp?v=20261130b" alt=""><button class="wk-cta" data-act="homeView" data-k="${UI.homeView === 'day' ? 'week' : 'day'}">${I.cal}<span>${UI.homeView === 'day' ? '이번 주 보기' : '오늘 보기'}</span><b aria-hidden="true">›</b></button></div>
       <nav class="journey-nav wk-nav"><button class="${UI.homeView === 'day' ? '' : 'on'}" data-act="homeView" data-k="week">${I.home}<span>이번 주 여정</span></button><button data-act="goSetup">${I.target}<span>탐험하기</span></button><button data-act="campView">${MAP_IC}<span>베이스캠프</span></button><button data-act="editGuide">${I.chat}<span>친구들</span></button><button data-act="nav" data-to="settings">${I.gear}<span>더보기</span></button></nav>
       ${pick}
     </section>`;
   }
   function vNav(on) {
     // same five entries as the home menu; history and calendar live under 더보기
-    const more = on === 'settings' || on === 'history' || on === 'calendar';
+    const more = on === 'settings' || on === 'history' || on === 'calendar' || on === 'badges';
     return `<nav class="nav nav5"><button data-act="nav" data-to="home">${I.home}<span>이번 주 여정</span></button><button data-act="goSetup">${I.target}<span>탐험하기</span></button><button data-act="campView">${MAP_IC}<span>베이스캠프</span></button><button data-act="editGuide">${I.chat}<span>친구들</span></button><button class="${more ? 'on' : ''}" data-act="nav" data-to="settings" aria-current="${more}">${I.gear}<span>더보기</span></button></nav>`;
   }
   function vSheet() {
@@ -858,10 +916,33 @@
   }
   function vEndOv() {
     const s = S.session; const left = s.tasks.filter(t => !OUT_LAB[t.outcome]).length;
-    return `<div class="overlay" data-act="ovClose"><div class="pop" data-stop>
+    return `<div class="overlay" data-act="ovClose"><div class="pop endpop" data-stop>
       <h3>탐험 끝낼까요?</h3><p>${left ? `탐험마다 어디까지 했는지 골라요. <b>${left}개 남았어요.</b>` : '다 골랐어요. 이대로 기록할게요.'}</p>
       <div class="outcome">${s.tasks.map(t => `<div class="o ${OUT_LAB[t.outcome] ? '' : 'ask'}"><b>${esc(taskLabel(t))}</b><div class="seg o5">${OUTCOMES.map(([k, l]) => `<button class="${t.outcome === k ? 'on' : ''}" data-act="outcome" data-id="${t.id}" data-k="${k}" aria-pressed="${t.outcome === k}">${l}</button>`).join('')}</div></div>`).join('')}</div>
+      ${vDid(s)}
       <div class="row2"><button class="btn-w" data-act="ovClose">계속하기</button><button class="btn-y" data-act="finish" ${left ? 'disabled' : ''}>탐험 끝내기</button></div>
+    </div></div>`;
+  }
+  // "이번 탐험에서 해낸 것": optional chips in the child's own words. Each is an explicit report the badge server can match;
+  // nothing is preselected and nothing is guessed from time alone.
+  const DID_CHIPS = [['REREAD', '다시 읽어 봤어요'], ['REFLECT', '멈춰서 생각했어요'], ['RESIST', '딴짓을 참았어요'], ['BACK', '다시 집중했어요'], ['NOTICE', '딴생각 알아채고 복귀'],
+    ['CHECK', '끝내고 검토했어요'], ['SWITCH', '다른 방법으로 풀었어요'], ['CONDITION', '컨디션 별로여도 시작'], ['CONCEPT', '이해한 걸 한 줄로'], ['HARD_FIRST', '어려운 것부터'], ['EASY_FIRST', '쉬운 것부터']];
+  function vDid(s) {
+    const on = new Set(s.did || []), req = s.tasks.filter(t => !t.extra), chips = DID_CHIPS.filter(([k]) => req.length > 1 || !/_FIRST$/.test(k));
+    const allDone = s.tasks.every(t => t.outcome === 'COMPLETED');
+    return `<div class="did"><small>이번 탐험에서 해낸 것 <em>있으면 골라요</em></small><div class="did-chips">${chips.map(([k, l]) => `<button class="${on.has(k) ? 'on' : ''}" data-act="did" data-k="${k}" aria-pressed="${on.has(k)}">${l}</button>`).join('')}</div>
+      ${on.has('CONCEPT') ? `<input class="field did-note" data-concept="1" value="${esc(s.concept || '')}" placeholder="예: 분모가 같으면 분자끼리 더해요" maxlength="60" enterkeyhint="done" aria-label="이해한 걸 내 말로 한 줄">` : ''}</div>
+      ${allDone ? `<button class="did-more" data-act="extraAsk">${focusMs(s) < s.targetMs ? '시간이 남았네? ' : ''}하나 더 할래요 ›</button>` : ''}`;
+  }
+  // "하나 더": every planned task is done and the child itself picks one more. The timer keeps going; the new task is
+  // marked extra so the planned set still counts as finished whatever happens to it.
+  function vExtraOv() {
+    const s = S.session, c = CATS[UI.extraCat] ? UI.extraCat : (s.tasks[0] && CATS[s.tasks[0].cat] ? s.tasks[0].cat : Object.keys(CATS)[0]);
+    return `<div class="overlay" data-act="extraClose"><div class="pop" data-stop>
+      <h3>하나 더! 뭘 해볼까요?</h3><p>계획한 건 다 끝냈어요. 이건 내가 고른 덤 탐험이에요.</p>
+      <div class="seg extra-cat">${Object.keys(CATS).map(k => `<button class="${k === c ? 'on' : ''}" data-act="extraCat" data-c="${k}">${k}</button>`).join('')}</div>
+      <div class="reasons extra-items">${CATS[c].items.map(it => `<button data-act="extraPick" data-c="${c}" data-it="${it}">${it}</button>`).join('')}</div>
+      <button class="btn-w" data-act="extraClose">그냥 끝낼래요</button>
     </div></div>`;
   }
   function vTaskOv() {
@@ -976,6 +1057,7 @@
         <div class="card">
           <div class="set-row"><span>탐험 기록</span><button class="link-btn" data-act="nav" data-to="history">${S.records.length}개 보기 ›</button></div>
           <div class="set-row"><span>탐험 일지</span><button class="link-btn" data-act="nav" data-to="calendar">달력 열기 ›</button></div>
+          <div class="set-row"><span>배지 도감</span><button class="link-btn" data-act="nav" data-to="badges">${UI.badgeList && UI.badgeList.ok ? `${UI.badgeList.earned} / ${UI.badgeList.total} 모음` : '60개 배지 보기'} ›</button></div>
         </div>
         <div class="card plan-card">
           <div class="set-row"><span>플래너 <small style="color:var(--muted);font-weight:500">어른이 넣는 할 일</small></span></div>
@@ -1030,7 +1112,7 @@
     if (kind === 'sky') mid = `<rect y="318" width="400" height="82" fill="#3f86c2"/><path d="M140 322 Q190 270 250 322Z" fill="#4c8a52"/>${[60, 300].map(x => `<ellipse cx="${x}" cy="120" rx="44" ry="16" fill="#fff" opacity=".85"/>`).join('')}`;
     return `<svg class="plate" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sk-${kind}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="400" height="400" fill="url(#sk-${kind})"/>${kind === 'sky' ? '' : mtn}${mid}${kind === 'base' || kind === 'camp' ? pines(kind === 'base' ? 300 : 292, '#2f5b45') : ''}</svg>`;
   }
-  const sceneBg = k => SCENE_FILES.includes(k) ? `<img class="plate" src="rs/scenes/${k}.webp?v=20261125c" alt="">` : plate(k);
+  const sceneBg = k => SCENE_FILES.includes(k) ? `<img class="plate" src="rs/scenes/${k}.webp?v=20261130b" alt="">` : plate(k);
   const gdHead = (n, t, sub) => `<header class="gd-head${n ? '' : ' no-step'}">${n ? `<span class="gd-no">${n}</span>` : ''}<h1>${t}</h1><p>${sub}</p></header>`;
   const gdDots = n => `<div class="gd-dots" aria-label="${n}/8 단계">${Array.from({length: 5}, (_, i) => `<i class="${i < Math.ceil(n * 5 / 8) ? 'on' : ''}"></i>`).join('')}</div>`;
   const arrow = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
@@ -1038,7 +1120,7 @@
   // ob1 meet screen: [core index, bubble box, tap box over the figure, name colour] in mockup pixels, mockup reading order.
   const OB1_MEET = [[1, [42, 598, 218, 724], [40, 720, 300, 1060], '#e0457b'], [2, [388, 642, 568, 754], [300, 680, 560, 1060], '#233f8f'], [3, [670, 678, 826, 804], [560, 735, 830, 1060], '#7a3d1c'],
     [0, [34, 1000, 208, 1094], [20, 1100, 300, 1440], '#233f8f'], [4, [390, 1010, 556, 1118], [300, 1120, 545, 1440], '#233f8f'], [5, [678, 996, 844, 1100], [545, 1102, 830, 1440], '#233f8f']];
-  const ART_V = '20261125c';
+  const ART_V = '20261130b';
   const OB1_PEAK = '<svg class="m1-peak" viewBox="0 0 64 30" aria-hidden="true"><path d="M2 28 L22 6 L31 16 L40 4 L62 28" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M15 28 L26 17 L31 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>';
   const OB1_COMPASS = '<svg class="m1-compass" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="21" fill="none" stroke="currentColor" stroke-width="3"/><path d="M32 2 L36 28 L62 32 L36 36 L32 62 L28 36 L2 32 L28 28Z" fill="currentColor"/><path d="M32 12 L34.5 29.5 L32 32 L29.5 29.5Z" fill="#fff" opacity=".9"/><circle cx="32" cy="32" r="3" fill="#fff"/></svg>';
   const OB1_LOGO = '<svg class="m1-mark" viewBox="0 0 200 128" aria-hidden="true"><path d="M58 70 L92 22 L104 38 L112 28 L142 70" fill="#1d3577" stroke="#fff" stroke-width="7" stroke-linejoin="round"/><path d="M84 34 L92 22 L100 33 L94 30 L89 36Z" fill="#fff"/><text x="100" y="118" text-anchor="middle" font-family="Jua, Pretendard Variable, sans-serif" font-size="62" font-weight="900" fill="#1d3577" stroke="#fff" stroke-width="10" paint-order="stroke" letter-spacing="-1">TAKY</text></svg>';
@@ -1141,7 +1223,7 @@
     }
     if (s === 'ob3') {
       return wrap('camp', `${gdHead(3, '사진 찍기 / 사진 보관함 등록', '지금의 너를 기록해요. 탐험 여정에 특별한 추억이 될 거예요!')}
-        <div class="gd-photo pd"><img class="pd-bg" src="rs/art/photo-desk.webp?v=20261125c" alt=""><div class="pd-frame">${d.photo ? `<img src="${d.photo}" alt="내 사진">` : `<span class="pd-empty"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h5l2-3h4l2 3h5v13H3z"/><circle cx="12" cy="13" r="4"/></svg>내 사진</span>`}</div></div>
+        <div class="gd-photo pd"><img class="pd-bg" src="rs/art/photo-desk.webp?v=20261130b" alt=""><div class="pd-frame">${d.photo ? `<img src="${d.photo}" alt="내 사진">` : `<span class="pd-empty"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h5l2-3h4l2 3h5v13H3z"/><circle cx="12" cy="13" r="4"/></svg>내 사진</span>`}</div></div>
         <div class="gd-photo-btns"><label class="gd-btn navy"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h5l2-3h4l2 3h5v13H3z"/><circle cx="12" cy="13" r="4"/></svg>사진 찍기<input type="file" accept="image/*" capture="user" data-photo hidden></label><label class="gd-btn">사진 보관함에서 선택<input type="file" accept="image/*" data-photo hidden></label></div><div class="photo-recent" aria-label="이 기기에서 고른 최근 사진">${Array.from({length:4},(_,i)=>(d.recentPhotos||[])[i]?`<button data-act="obRecent" data-i="${i}" aria-label="최근 사진 ${i+1} 선택"><img src="${d.recentPhotos[i]}" alt="최근 사진 ${i+1}"></button>`:`<span aria-label="빈 사진 자리">${I.book}</span>`).join('')}</div>
         <p class="gd-preview" id="ob3Photo">${!d.photo ? '이 사진은 탐험 여정 속에서 프로필로 사용돼요!' : d.charReq === 'REQUESTED' ? '탐험본부에 요청했어요! 승인되면 내 카드가 도착해요 ✎' : `<button class="gd-req" data-act="obCharReq" ${d.charReq === 'SENDING' ? 'disabled' : ''}>${d.charReq === 'SENDING' ? '요청 보내는 중…' : d.charReq === 'FAILED' ? '다시 요청하기 ›' : '이 사진으로 캐릭터 요청하기 ›'}</button>`}</p><div class="gd-names"><label>닉네임 <small>공유할 때 앞</small><input class="gd-field" data-draft="nickname" value="${esc(d.nickname)}" placeholder="예: 별이" maxlength="10" autocomplete="off"></label><label>이름 <small>괄호 안</small><input class="gd-field" data-draft="name" value="${esc(d.name)}" placeholder="예: 김하늘" maxlength="10" autocomplete="off"></label></div>
         <p class="gd-preview">공유 이름: <b id="pvName">${esc(shareName({ nickname: d.nickname.trim(), name: d.name.trim() }) || '닉네임(이름)')}</b></p>
@@ -1157,7 +1239,7 @@
       return wrap('camp', `${gdHead('4+', '네 캐릭터가 도착했어!', '너와 꼭 닮은 탐험가가 여기 있어. 어떤 모습이 가장 마음에 들어?')}
         <div class="arrival-cards hood-${hood}">${dirs.map((v, i) => ['ABC'[i], VIBE_DIR[v][0], VIBE_DIR[v][1]]).map(([k,t,q],i)=>`<button data-act="obCharacter" data-k="${k}" class="${choice===k?'on':''}" aria-pressed="${choice===k}" aria-label="${k} ${t}"><span class="ac-tag"><b>${k}</b>${t}</span><i class="ac-check" aria-hidden="true">✓</i>${d.photo ? `<span class="ac-me ${ai && ai.imgs ? 'ai' : ''}"><img src="${charImg(i)}" alt="${k} 모습의 나"></span>` : `<img src="${CREW.core[i].img}" alt="">`}<em>“${q}”</em></button>`).join('')}</div>
         ${d.photo && ai && ai.state === 'pending' ? '<p class="ai-note" role="status">AI가 너의 2.5D 캐릭터를 그리는 중이에요… (1분쯤 걸려요)</p>' : ''}
-        <div class="arrival-crew group" aria-hidden="true"><img src="rs/art/ob1-crew.webp?v=20261125c" alt=""></div>
+        <div class="arrival-crew group" aria-hidden="true"><img src="rs/art/ob1-crew.webp?v=20261130b" alt=""></div>
         <p class="gd-label">후드 색을 골라볼까?<small>선택한 색이 네 캐릭터와 탐험대 친구들에게 적용돼. 우리는 하나의 팀이니까!</small></p><div class="hood-options">${[['navy','네이비'],['gold','골드'],['forest','숲 초록'],['rose','로즈']].map(([k,n])=>`<button class="hood-${k} ${hood===k?'on':''}" data-act="obHood" data-k="${k}" aria-pressed="${hood===k}" aria-label="${n}"><i></i><span>${n}</span></button>`).join('')}</div>
         <p class="gd-hand">다른 우리가, 더 멋진 이야기를 만든다!</p>
         ${gdCta('obGo', '이 캐릭터로 시작하기', true)}`);
@@ -1165,7 +1247,7 @@
     if (s === 'ob4') {
       return wrap('camp', `${gdHead(4, '아이템 선정 + 느낌 고르기', '탐험에 꼭 필요한 아이템 하나와, 너다운 느낌 두 개를 골라보세요! 동행 탐험대원이 하나를 더해 너만의 캐릭터 세 가지를 만들어요.')}
         <p class="gd-label">탐험 아이템 <small>(하나만 선택)</small></p>
-        <div class="gd-items">${ITEMS.map(([k, n]) => `<button class="${d.item === k ? 'on' : ''}" data-act="obItem" data-k="${k}" aria-pressed="${d.item === k}"><img src="rs/items/${k}.webp?v=20261125c" alt=""><span>${n}</span></button>`).join('')}</div>
+        <div class="gd-items">${ITEMS.map(([k, n]) => `<button class="${d.item === k ? 'on' : ''}" data-act="obItem" data-k="${k}" aria-pressed="${d.item === k}"><img src="rs/items/${k}.webp?v=20261130b" alt=""><span>${n}</span></button>`).join('')}</div>
         <p class="gd-label">어떤 느낌이 더 너 같아? <small>두 개 고르면, 세 번째는 ${esc(josa(guideNick(d), '이', '가'))} 골라줘요</small></p>
         <div class="gd-vibes">${(() => { const pk = d.vibes || [], sy = vibeSys(pk); return VIBES.map(([k, n, t]) => { const i = pk.indexOf(k), sys = sy === k; return `<button class="v-${k} ${i >= 0 ? 'on' : ''} ${sys ? 'sys' : ''}" data-act="obVibe" data-k="${k}" aria-pressed="${i >= 0}" ${i < 0 && pk.length >= 2 ? 'disabled' : ''}>${i >= 0 ? `<em class="v-no">${i + 1}</em>` : sys ? `<em class="v-no g">${esc(guideNick(d))} 픽</em>` : ''}<i style="background-image:url(rs/scenes/vibe-${k}.webp)"></i><b>${n}</b><span>${t}</span></button>`; }).join(''); })()}</div>
         <p class="gd-hand" id="ob4Hint">${(d.vibes || []).length === 2 ? (d.item ? '좋아! 이 세 가지 느낌으로 너의 모습을 만들어 볼게!' : '탐험 아이템도 하나 골라줘!') : (d.vibes || []).length === 1 ? '느낌을 하나 더 골라줘! (1/2)' : d.item ? '너다운 느낌 두 개를 골라줘! (0/2)' : '이제, 너만의 탐험대 캐릭터가 준비되고 있어요!'}</p>
@@ -1243,7 +1325,7 @@
     if (UI.screen === 'settings') render();
     toast('탐험본부 무전이 끊겼어요. 더보기에서 다시 합류해 줘요!');
   }
-  globalThis.addEventListener('taky-central-auth-ready', () => { UI.takyExpired = false; if (UI.screen === 'settings') render(); void takySync(); void talentSync(); });
+  globalThis.addEventListener('taky-central-auth-ready', () => { UI.takyExpired = false; UI.badgeList = null; if (UI.screen === 'settings' || UI.screen === 'badges') render(); void takySync(); void talentSync(); badgeFlush(); });
   // A 재능 week confirmed on any family device (parent phone, render PC) lands in this device's Planner.
   function talentSync() { const R = globalThis.RsParent; if (!R || !R.syncPlanner) return; R.syncPlanner().then(r => { if (r && r.applied) { if (UI.screen === 'home' || UI.screen === 'settings') render(); toast('이번 주 재능 숙제가 플래너에 들어왔어요'); } }).catch(() => {}); }
   // The 보호자 screen writes Planner to-dos; the settings list and today's picks read them again.
@@ -1316,23 +1398,26 @@
   let scenesWarm = false;
   function preloadScenes() {
     if (scenesWarm) return; scenesWarm = true;
-    const go = () => SCENE_FILES.forEach(k => { const i = new Image(); i.decoding = 'async'; i.src = `rs/scenes/${k}.webp?v=20261125c`; (window.__rsWarm = window.__rsWarm || []).push(i); });
+    const go = () => SCENE_FILES.forEach(k => { const i = new Image(); i.decoding = 'async'; i.src = `rs/scenes/${k}.webp?v=20261130b`; (window.__rsWarm = window.__rsWarm || []).push(i); });
     (window.requestIdleCallback || (f => setTimeout(f, 400)))(go);
   }
   function render() {
     if (!S.profile && !/^ob/.test(UI.screen || '')) { const kept = !UI.draft && draftTake(); if (kept) { UI.draft = kept.d; if (kept.d.charReq === 'SENDING') kept.d.charReq = ''; UI.screen = kept.s; UI.obSay = -1; } else { UI.draft = UI.draft || { name: '', nickname: '', guide: 'dubi', guideNick: '', photo: '', item: '', vibe: '', theme: '', island: '', camp: '' }; UI.screen = 'ob1'; UI.obSay = -1; } }
     if (S.session && !['focus', 'record'].includes(UI.screen)) UI.screen = 'focus';
-    const v = { home: vHome, setup1: vSetup1, setup2: vBrief, brief: vBrief, focus: vFocus, record: vRecord, result: vResult, history: vHistory, calendar: vCalendar, settings: vSettings, ob1: vOb, ob2: vOb, ob3: vOb, obArrival: vOb, ob4: vOb, ob5: vOb, ob6: vOb, ob7: vOb, ob8: vOb }[UI.screen] || vHome;
+    const v = { home: vHome, setup1: vSetup1, setup2: vBrief, brief: vBrief, focus: vFocus, record: vRecord, result: vResult, badges: vBadges, history: vHistory, calendar: vCalendar, settings: vSettings, ob1: vOb, ob2: vOb, ob3: vOb, obArrival: vOb, ob4: vOb, ob5: vOb, ob6: vOb, ob7: vOb, ob8: vOb }[UI.screen] || vHome;
     let html = v();
     if (UI.ov === 'sheet') html += vSheet();
     if (UI.ov === 'pause') html += vPauseOv();
     if (UI.ov === 'stale' && S.session) html += vStaleOv();
     if (UI.ov === 'end' && S.session) html += vEndOv();
     if (UI.ov === 'tasks' && S.session) html += vTaskOv();
+    if (UI.ov === 'extra' && S.session) html += vExtraOv();
     if (UI.ov === 'recIntro') html += vRecIntro();
     if (UI.ov === 'share' && UI.share) html += vShareOv();
     if (UI.ov === 'reset') html += vResetOv();
     if (UI.ov === 'reveal' && UI.reveal && RV) html += vReveal();
+    if (!UI.ov && UI.badgeQ && UI.badgeQ.length && !S.session && /^(result|home|badges)$/.test(UI.screen)) { UI.ov = 'badge'; setTimeout(chime, 200); }
+    if (UI.ov === 'badge') html += vBadgeOv();
     app.innerHTML = html;
     fitBurst();
     preloadScenes();
@@ -1392,7 +1477,7 @@
     wkClose: () => { UI.wkEdit = null; render(); },
     homeDay: e => { UI.homeDay=e.dataset.day; UI.homeView='day'; render(); },
     campView: () => { UI.draft=Object.assign({island:'반짝이는 섬',camp:'하늘빛 캠프',guideNick:'',photo:''},S.profile); UI.campVisit=true; go('ob8'); },
-    nav: e => { const to = e.dataset.to; if (to === 'history' || to === 'calendar' || to === 'settings' || to === 'home' || to === 'setup1' || to === 'setup2') go(to); },
+    nav: e => { const to = e.dataset.to; if (to === 'history' || to === 'calendar' || to === 'settings' || to === 'home' || to === 'setup1' || to === 'setup2' || to === 'badges') go(to); },
     goSetup: () => go('setup1'),
     cat: e => { const c = e.dataset.cat; S.curCat = c; save(); UI.sheetCat = c; UI.sheetSel = S.plan.tasks.filter(t => t.cat === c).map(t => t.item); UI.ov = 'sheet'; render(); },
     opt: e => { const it = e.dataset.it; const a = UI.sheetSel; const i = a.indexOf(it); i >= 0 ? a.splice(i, 1) : a.push(it); render(); },
@@ -1415,15 +1500,27 @@
     doShare: () => doShare(),
     music: () => { const s = S.session; if (s.bgm === 'off') { s.bgm = 'essential'; } s.bgmOn = !s.bgmOn; save(); s.bgmOn ? bgmPlay(s.bgm) : bgmPause(); render(); },
     pause: () => pauseNow(),
+    extraAsk: () => { UI.ov = 'extra'; render(); },
+    extraCat: e => { UI.extraCat = e.dataset.c; render(); },
+    extraClose: () => { UI.ov = S.session ? 'end' : null; render(); },
+    extraPick: e => {
+      const s = S.session; if (!s || s.endAt || !s.tasks.every(t => t.outcome === 'COMPLETED')) return;
+      const c = e.dataset.c, it = e.dataset.it; if (!CATS[c] || !CATS[c].items.includes(it)) return;
+      const t = { id: uid('t'), cat: c, item: it, detail: '', outcome: null, extra: true }; s.tasks.push(t); switchTask(t.id); save();
+      UI.ov = null; render(); toast(`하나 더! ${it} 탐험 시작`);
+    },
+    did: e => { const s = S.session; if (!s || s.endAt) return; const k = e.dataset.k; if (!DID_CHIPS.some(c => c[0] === k)) return;
+      const d = new Set(s.did || []); if (d.has(k)) d.delete(k); else { d.add(k); if (k === 'HARD_FIRST') d.delete('EASY_FIRST'); if (k === 'EASY_FIRST') d.delete('HARD_FIRST'); }
+      s.did = [...d]; save(); render(); if (k === 'CONCEPT' && d.has(k)) { const f = $('.did-note'); if (f) { f.focus({ preventScroll: true }); f.scrollIntoView({ block: 'nearest' }); } } },
     reason: e => { const s = S.session; const l = s.pauses[s.pauses.length - 1]; if (l) l.reason = l.reason === e.dataset.r ? '' : e.dataset.r; save(); render(); },
     resume: () => resume(),
     endAsk: () => { UI.ov = 'end'; render(); },
     outcome: e => { const t = S.session.tasks.find(x => x.id === e.dataset.id); if (t) t.outcome = e.dataset.k; save(); render(); },
     finish: () => finalize(),
     taskAsk: () => { UI.ov = 'tasks'; render(); },
-    taskGo: e => { switchTask(e.dataset.id); UI.ov = null; render(); },
+    taskGo: e => { if (switchTask(e.dataset.id)) { const s = S.session; (s.chose = s.chose || []).push(e.dataset.id); save(); } UI.ov = null; render(); },
     // the child says the active task is done: keep that answer, close its lap, move to the next unanswered task
-    taskDone: () => { const s = S.session; if (!s) return; const cur = activeTask(s); cur.outcome = 'COMPLETED'; save(); const nx = s.tasks.find(t => !OUT_LAB[t.outcome]); if (nx) { switchTask(nx.id); UI.ov = null; render(); toast(`다음 탐험: ${nx.item}`); } else { UI.ov = 'end'; render(); } },
+    taskDone: () => { const s = S.session; if (!s) return; const cur = activeTask(s); cur.outcome = 'COMPLETED'; save(); const nx = s.tasks.find(t => !OUT_LAB[t.outcome]); if (nx) { switchTask(nx.id); (s.flowNext = s.flowNext || []).push(nx.id); save(); UI.ov = null; render(); toast(`다음 탐험: ${nx.item}`); } else { UI.ov = 'end'; render(); } },
     carryAdd: e => { const c = (S.carry || []).find(x => x.root === e.dataset.root); if (!c || S.plan.tasks.some(t => t.root === c.root)) return; S.plan.tasks.push(Object.assign({ id: uid('t'), cat: c.cat, item: c.item, detail: c.detail || '', root: c.root }, c.todo ? { todo: c.todo } : {})); save(); render(); },
     planAdd: e => { const id = e.dataset.todo; const x = plToday().find(t => t.todo_id === id); if (!x || S.plan.tasks.some(t => t.todo === id)) return; S.plan.tasks.push({ id: uid('t'), cat: PL_CAT, item: x.label, detail: '', todo: id, root: 'pl_' + id }); save(); render(); },
     planAll: () => { plToday().forEach(x => { if (!S.plan.tasks.some(t => t.todo === x.todo_id)) S.plan.tasks.push({ id: uid('t'), cat: PL_CAT, item: x.label, detail: '', todo: x.todo_id, root: 'pl_' + x.todo_id }); }); save(); go('setup1'); },
@@ -1480,6 +1577,16 @@
     rvNext: () => rvAdvance(false),
     rvSkip: () => rvAdvance(true),
     rvClose: () => { UI.reveal = null; UI.ov = null; render(); },
+    badgeCat: e => { UI.badgeCat = e.dataset.k; render(); },
+    badgeOnly: e => { UI.badgeOnly = e.dataset.k; render(); },
+    badgeRetry: () => { UI.badgeList = null; render(); },
+    badgeOpen: e => { const L = UI.badgeList; const b = L && L.ok && L.badges.find(x => x.slot === +e.dataset.slot); if (!b) return; UI.badgeOne = b; UI.ov = 'badge'; render(); },
+    badgeNext: () => {
+      if (UI.badgeOne) { UI.badgeOne = null; UI.ov = null; return render(); }
+      const q = UI.badgeQ || []; q.shift(); UI.ov = null;
+      if (q.length) { UI.ov = 'badge'; setTimeout(chime, 200); return render(); }
+      UI.badgeList = null; go('badges');
+    },
     rvSetup: () => { UI.reveal = null; UI.ov = null; A.goSetup(); },
     rvWeek: () => { if (!rvOpen('week', { records: S.records, anchor: Date.now() })) { UI.reveal = null; UI.ov = null; render(); } },
     rvWeekHome: () => { if (!rvOpen('week', { records: S.records, anchor: (RV ? RV.weekStart(Date.now()) : Date.now()) + (UI.weekOffset || 0) * 7 * 864e5 })) toast('이번 주 첫 탐험을 끝내면 여정이 열려요'); },
@@ -1515,6 +1622,7 @@
   });
   app.addEventListener('input', e => {
     const t = e.target;
+    if (t.dataset.concept && S.session) { S.session.concept = t.value.slice(0, 60); save(); }
     if (t.dataset.detail) { const k = S.plan.tasks.find(x => x.id === t.dataset.detail); if (k) { k.detail = t.value.slice(0, 30); save(); } }
     if (t.id === 'customMin') { S.plan.custom = t.value.replace(/\D/g, '').slice(0, 3); save(); const lbl = t.closest('.card').querySelector('.label small'); if (lbl) lbl.textContent = targetMin() ? targetMin() + '분' : '정해 주세요'; const b = $('[data-act="toSetup2"]'); if (b) b.disabled = !(S.plan.tasks.length && targetMin()); }
     if (t.dataset.draft) { UI.draft[t.dataset.draft] = t.value; const pv = $('#pvName'); if (pv) pv.textContent = shareName({ nickname: UI.draft.nickname.trim(), name: UI.draft.name.trim() }) || '닉네임(이름)'; const nb = $('#obNext'); if (nb) nb.disabled = !obOk(UI.draft, UI.screen); }
