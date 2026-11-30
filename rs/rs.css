@@ -1185,3 +1185,37 @@ html.parent-open,html.parent-open body{overflow:hidden}
 .pa-status{margin:4px 2px 10px;padding:10px 12px;border-radius:12px;background:#fff6d8;font-weight:700;font-size:14px}
 .rec-kind{width:100%;max-width:360px;margin:4px auto 0}
 .pa-pair .btn-w{width:100%;margin-top:8px}
+
+/* ---------- badges: 60-badge codex + new-badge card (2026-11-30) ---------- */
+.badges .grow { display: flex; flex-direction: column; gap: 12px; padding-bottom: 12px; }
+.bdg-prog { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; padding: 4px 2px 0; }
+.bdg-prog b { font-size: 28px; font-weight: 900; color: var(--navy); }
+.bdg-prog span { font-weight: 800; color: var(--ink-n); opacity: .7; }
+.bdg-prog i { flex-basis: 100%; height: 8px; border-radius: 99px; background: var(--paper-2); position: relative; overflow: hidden; }
+.bdg-prog i::after { content: ''; position: absolute; inset: 0; width: var(--p); background: linear-gradient(90deg, var(--gold), #f2c766); border-radius: inherit; }
+.bdg-filters { display: grid; gap: 8px; }
+.bdg-filters .seg button { min-height: 38px; font-size: 13px; padding: 0 2px; }
+.warm .bdg-filters .seg button { border-color: var(--rule); color: var(--ink-n); }
+.warm .bdg-filters .seg button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.bdg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.bdg { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px 10px; border-radius: 18px; background: rgba(255, 253, 247, .75); border: 1.5px solid var(--rule); min-width: 0; }
+.bdg img { width: 100%; max-width: 92px; aspect-ratio: 1; filter: grayscale(1) brightness(.92) opacity(.4); }
+.bdg b { font-size: 12px; font-weight: 800; line-height: 1.25; text-align: center; color: var(--ink-n); opacity: .55; word-break: keep-all; }
+.bdg.on { background: #fffdf6; border-color: var(--gold); box-shadow: 0 4px 12px rgba(160, 110, 30, .14); }
+.bdg.on img { filter: none; }
+.bdg.on b { opacity: 1; }
+.bdg-stars { font-size: 11px; letter-spacing: 1px; color: var(--gold); }
+.bdg-dim { align-items: center; justify-content: center; padding: 20px; }
+.bdg-card { position: relative; width: min(340px, 100%); background: #fffdf6; border: 2px solid var(--gold); border-radius: 26px; padding: 18px 18px 16px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; overflow: hidden; box-shadow: 0 18px 40px rgba(22, 46, 102, .28); }
+.bdg-card small { font-weight: 900; color: var(--coral); font-size: 14px; }
+.bdg-card img { width: min(220px, 62vw); aspect-ratio: 1; margin: 4px 0; filter: drop-shadow(0 8px 14px rgba(120, 80, 20, .25)); }
+.bdg-card.new img { animation: bdgIn .7s cubic-bezier(.2, 1.4, .4, 1) both; }
+.bdg-card.locked img { filter: grayscale(1) opacity(.45); }
+.bdg-card h3 { margin: 0; font-size: 21px; font-weight: 900; color: var(--navy); letter-spacing: -.02em; word-break: keep-all; }
+.bdg-card p { margin: 0; font-size: 14px; color: var(--ink-n); line-height: 1.45; word-break: keep-all; }
+.bdg-card .bdg-meta { color: var(--gold); font-weight: 800; }
+.bdg-card .bdg-how { color: var(--coral); font-weight: 800; }
+.bdg-card .cta { margin-top: 8px; width: 100%; }
+.bdg-card .rv-fx { position: absolute; inset: 0; pointer-events: none; }
+@keyframes bdgIn { from { transform: scale(.4) rotate(-12deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .bdg-card.new img { animation: none; } }
