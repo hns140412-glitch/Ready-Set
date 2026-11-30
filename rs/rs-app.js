@@ -338,7 +338,7 @@
     const f = focusMs(s);
     const rec = {
       id: s.id, startAt: s.startAt, endAt: s.endAt, targetMs: s.targetMs, focusMs: f, pausedMs: pausedMs(s, now), pauseCount: s.pauses.length,
-      tasks: s.tasks.map(t => ({ cat: t.cat, item: t.item, detail: t.detail, outcome: t.outcome, root: t.root || t.id, todo: t.todo || null, lapMs: s.laps ? lapMs(s, t.id, now) : null })), moods: s.moods, sys: s.sys, recDone: s.recDone, recFile: s.recFile, guide: S.profile.guide
+      tasks: s.tasks.map(t => Object.assign({ cat: t.cat, item: t.item, detail: t.detail, outcome: t.outcome, root: t.root || t.id, todo: t.todo || null, lapMs: s.laps ? lapMs(s, t.id, now) : null }, t.extra ? { extra: true } : {})), moods: s.moods, sys: s.sys, recDone: s.recDone, recFile: s.recFile, guide: S.profile.guide
     };
     rec.state = reaction(rec);
     plFinish(s, now, f);
@@ -354,9 +354,9 @@
     rvOpen('session', { rec, records: S.records });
   }
   function reaction(r) {
-    const done = r.tasks.filter(t => t.outcome === 'COMPLETED').length;
-    if (!done) return 'STOPPED';
-    if (done < r.tasks.length) return 'PARTIAL_COMPLETE';
+    const plan = r.tasks.filter(t => !t.extra), done = plan.filter(t => t.outcome === 'COMPLETED').length; // a "하나 더" extra never lowers the result
+    if (!done && !r.tasks.some(t => t.outcome === 'COMPLETED')) return 'STOPPED';
+    if (done < plan.length) return 'PARTIAL_COMPLETE';
     if (r.pauseCount >= 3 || r.pausedMs >= 5 * 60000) return 'INTERRUPTED_BUT_COMPLETE';
     if (r.focusMs <= r.targetMs * .85) return 'EXCELLENT_FLOW';
     if (r.focusMs <= r.targetMs) return 'ON_TARGET';
@@ -925,11 +925,25 @@
   }
   // "이번 탐험에서 해낸 것": optional chips in the child's own words. Each is an explicit report the badge server can match;
   // nothing is preselected and nothing is guessed from time alone.
-  const DID_CHIPS = [['REREAD', '다시 읽어 봤어요'], ['REFLECT', '멈춰서 생각했어요'], ['RESIST', '딴짓을 참았어요'], ['BACK', '딴생각에서 돌아왔어요'],
-    ['CHECK', '끝내고 검토했어요'], ['SWITCH', '다른 방법으로 풀었어요'], ['CONDITION', '컨디션 별로여도 시작'], ['HARD_FIRST', '어려운 것부터'], ['EASY_FIRST', '쉬운 것부터']];
+  const DID_CHIPS = [['REREAD', '다시 읽어 봤어요'], ['REFLECT', '멈춰서 생각했어요'], ['RESIST', '딴짓을 참았어요'], ['BACK', '다시 집중했어요'], ['NOTICE', '딴생각 알아채고 복귀'],
+    ['CHECK', '끝내고 검토했어요'], ['SWITCH', '다른 방법으로 풀었어요'], ['CONDITION', '컨디션 별로여도 시작'], ['CONCEPT', '이해한 걸 한 줄로'], ['HARD_FIRST', '어려운 것부터'], ['EASY_FIRST', '쉬운 것부터']];
   function vDid(s) {
-    const on = new Set(s.did || []), chips = DID_CHIPS.filter(([k]) => s.tasks.length > 1 || !/_FIRST$/.test(k));
-    return `<div class="did"><small>이번 탐험에서 해낸 것 <em>있으면 골라요</em></small><div class="did-chips">${chips.map(([k, l]) => `<button class="${on.has(k) ? 'on' : ''}" data-act="did" data-k="${k}" aria-pressed="${on.has(k)}">${l}</button>`).join('')}</div></div>`;
+    const on = new Set(s.did || []), req = s.tasks.filter(t => !t.extra), chips = DID_CHIPS.filter(([k]) => req.length > 1 || !/_FIRST$/.test(k));
+    const allDone = s.tasks.every(t => t.outcome === 'COMPLETED');
+    return `<div class="did"><small>이번 탐험에서 해낸 것 <em>있으면 골라요</em></small><div class="did-chips">${chips.map(([k, l]) => `<button class="${on.has(k) ? 'on' : ''}" data-act="did" data-k="${k}" aria-pressed="${on.has(k)}">${l}</button>`).join('')}</div>
+      ${on.has('CONCEPT') ? `<input class="field did-note" data-concept="1" value="${esc(s.concept || '')}" placeholder="예: 분모가 같으면 분자끼리 더해요" maxlength="60" enterkeyhint="done" aria-label="이해한 걸 내 말로 한 줄">` : ''}</div>
+      ${allDone ? `<button class="did-more" data-act="extraAsk">${focusMs(s) < s.targetMs ? '시간이 남았네? ' : ''}하나 더 할래요 ›</button>` : ''}`;
+  }
+  // "하나 더": every planned task is done and the child itself picks one more. The timer keeps going; the new task is
+  // marked extra so the planned set still counts as finished whatever happens to it.
+  function vExtraOv() {
+    const s = S.session, c = CATS[UI.extraCat] ? UI.extraCat : (s.tasks[0] && CATS[s.tasks[0].cat] ? s.tasks[0].cat : Object.keys(CATS)[0]);
+    return `<div class="overlay" data-act="extraClose"><div class="pop" data-stop>
+      <h3>하나 더! 뭘 해볼까요?</h3><p>계획한 건 다 끝냈어요. 이건 내가 고른 덤 탐험이에요.</p>
+      <div class="seg extra-cat">${Object.keys(CATS).map(k => `<button class="${k === c ? 'on' : ''}" data-act="extraCat" data-c="${k}">${k}</button>`).join('')}</div>
+      <div class="reasons extra-items">${CATS[c].items.map(it => `<button data-act="extraPick" data-c="${c}" data-it="${it}">${it}</button>`).join('')}</div>
+      <button class="btn-w" data-act="extraClose">그냥 끝낼래요</button>
+    </div></div>`;
   }
   function vTaskOv() {
     const s = S.session; const cur = activeTask(s);
@@ -1397,6 +1411,7 @@
     if (UI.ov === 'stale' && S.session) html += vStaleOv();
     if (UI.ov === 'end' && S.session) html += vEndOv();
     if (UI.ov === 'tasks' && S.session) html += vTaskOv();
+    if (UI.ov === 'extra' && S.session) html += vExtraOv();
     if (UI.ov === 'recIntro') html += vRecIntro();
     if (UI.ov === 'share' && UI.share) html += vShareOv();
     if (UI.ov === 'reset') html += vResetOv();
@@ -1485,9 +1500,18 @@
     doShare: () => doShare(),
     music: () => { const s = S.session; if (s.bgm === 'off') { s.bgm = 'essential'; } s.bgmOn = !s.bgmOn; save(); s.bgmOn ? bgmPlay(s.bgm) : bgmPause(); render(); },
     pause: () => pauseNow(),
+    extraAsk: () => { UI.ov = 'extra'; render(); },
+    extraCat: e => { UI.extraCat = e.dataset.c; render(); },
+    extraClose: () => { UI.ov = S.session ? 'end' : null; render(); },
+    extraPick: e => {
+      const s = S.session; if (!s || s.endAt || !s.tasks.every(t => t.outcome === 'COMPLETED')) return;
+      const c = e.dataset.c, it = e.dataset.it; if (!CATS[c] || !CATS[c].items.includes(it)) return;
+      const t = { id: uid('t'), cat: c, item: it, detail: '', outcome: null, extra: true }; s.tasks.push(t); switchTask(t.id); save();
+      UI.ov = null; render(); toast(`하나 더! ${it} 탐험 시작`);
+    },
     did: e => { const s = S.session; if (!s || s.endAt) return; const k = e.dataset.k; if (!DID_CHIPS.some(c => c[0] === k)) return;
       const d = new Set(s.did || []); if (d.has(k)) d.delete(k); else { d.add(k); if (k === 'HARD_FIRST') d.delete('EASY_FIRST'); if (k === 'EASY_FIRST') d.delete('HARD_FIRST'); }
-      s.did = [...d]; save(); render(); },
+      s.did = [...d]; save(); render(); if (k === 'CONCEPT' && d.has(k)) { const f = $('.did-note'); if (f) { f.focus({ preventScroll: true }); f.scrollIntoView({ block: 'nearest' }); } } },
     reason: e => { const s = S.session; const l = s.pauses[s.pauses.length - 1]; if (l) l.reason = l.reason === e.dataset.r ? '' : e.dataset.r; save(); render(); },
     resume: () => resume(),
     endAsk: () => { UI.ov = 'end'; render(); },
@@ -1598,6 +1622,7 @@
   });
   app.addEventListener('input', e => {
     const t = e.target;
+    if (t.dataset.concept && S.session) { S.session.concept = t.value.slice(0, 60); save(); }
     if (t.dataset.detail) { const k = S.plan.tasks.find(x => x.id === t.dataset.detail); if (k) { k.detail = t.value.slice(0, 30); save(); } }
     if (t.id === 'customMin') { S.plan.custom = t.value.replace(/\D/g, '').slice(0, 3); save(); const lbl = t.closest('.card').querySelector('.label small'); if (lbl) lbl.textContent = targetMin() ? targetMin() + '분' : '정해 주세요'; const b = $('[data-act="toSetup2"]'); if (b) b.disabled = !(S.plan.tasks.length && targetMin()); }
     if (t.dataset.draft) { UI.draft[t.dataset.draft] = t.value; const pv = $('#pvName'); if (pv) pv.textContent = shareName({ nickname: UI.draft.nickname.trim(), name: UI.draft.name.trim() }) || '닉네임(이름)'; const nb = $('#obNext'); if (nb) nb.disabled = !obOk(UI.draft, UI.screen); }

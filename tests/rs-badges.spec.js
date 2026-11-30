@@ -68,7 +68,7 @@ test('an exploration earns badges and the codex shows them (390x844)', async ({ 
   await tap('[data-act=toSetup2]'); await tap('[data-act=start]'); await page.waitForTimeout(800);
   await tap('[data-act=endAsk]'); await tap('[data-act=outcome][data-k="COMPLETED"]');
   // the end sheet offers "이번 탐험에서 해낸 것" chips; one task -> no 어려운/쉬운 것부터; the sheet fits the phone
-  await expect(page.locator('.did-chips button')).toHaveCount(7);
+  await expect(page.locator('.did-chips button')).toHaveCount(9);
   await expect(page.locator('.did-chips button.on')).toHaveCount(0);
   await tap('[data-act=did][data-k="REREAD"]'); await tap('[data-act=did][data-k="CHECK"]'); await tap('[data-act=did][data-k="RESIST"]'); await tap('[data-act=did][data-k="RESIST"]');
   await expect(page.locator('.did-chips button.on')).toHaveCount(2);
@@ -101,6 +101,62 @@ test('an exploration earns badges and the codex shows them (390x844)', async ({ 
 
   // offline-first: a report made before joining waits and leaves once the family session is there, exactly once
   expect(await page.evaluate(() => RsBadges.pending())).toBe(0);
+  expect(errors).toEqual([]);
+  await ctx.close();
+});
+
+// 하나 더 + the child's own reports: two planned tasks done one after another, then an extra it picks itself,
+// then 딴생각 알아채고 복귀 / 이해한 걸 한 줄로 / 어려운 것부터 on the end sheet.
+test('하나 더 and the end-sheet reports reach the badge server (390x844)', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const sent = []; const fake = standIn();
+  if (!process.env.TAKY_BADGE_API) {
+    await page.route(API + 'api/family/badges', async route => {
+      const body = JSON.parse(route.request().postData() || '{}'); if (body.action === 'OBSERVE') sent.push(...body.observations);
+      await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(fake(body)) });
+    });
+  } else page.on('request', r => { if (r.url().endsWith('/api/family/badges') && r.method() === 'POST') { const b = JSON.parse(r.postData() || '{}'); if (b.action === 'OBSERVE') sent.push(...b.observations); } });
+  await ctx.addInitScript(p => { try { localStorage.setItem('taky.familySignin.centralCheckedAt', String(Date.now()));
+    if (!localStorage.getItem('rs2:state:v1')) localStorage.setItem('rs2:state:v1', JSON.stringify({ profile: p })); } catch {} }, PROFILE);
+  await page.goto(BASE); await page.waitForTimeout(500);
+  await page.evaluate(api => {
+    const b64 = o => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const tok = 'eyJhbGciOiJub25lIn0.' + b64({ exp: Math.floor(Date.now() / 1000) + 3600, sub: 'kid' }) + '.sig';
+    window.TAKY_FAMILY_RUNTIME = { apiBaseUrl: api, getToken: async () => tok, getFamilyId: async () => 'fam1',
+      currentSession: async () => ({ self_member_id: 'kid1', authorized_member_ids: ['kid1'] }) };
+    window.dispatchEvent(new Event('taky-central-auth-ready'));
+  }, API);
+  const tap = async sel => { await page.locator(sel).first().click(); await page.waitForTimeout(150); };
+  const shot = async name => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); };
+
+  await tap('[data-act=goSetup]');
+  await tap('[data-act=cat][data-cat="재능"]'); await tap('[data-act=opt][data-it="수학"]'); await tap('[data-act=opt][data-it="연산"]'); await tap('[data-act=sheetDone]');
+  await tap('[data-act=time][data-t="15"]'); await tap('[data-act=toSetup2]'); await tap('[data-act=start]'); await page.waitForTimeout(800);
+  // 다 했어요 -> next, 다 했어요 -> the end sheet with everything answered
+  await tap('[data-act=taskAsk]'); await tap('[data-act=taskDone]');
+  await tap('[data-act=taskAsk]'); await tap('[data-act=taskDone]');
+  await expect(page.locator('[data-act=extraAsk]')).toBeVisible();
+  await tap('[data-act=extraAsk]'); await expect(page.locator('.extra-items button')).toHaveCount(6);
+  await tap('[data-act=extraCat][data-c="영어"]'); await expect(page.locator('.extra-items button')).toHaveCount(4);
+  await shot('06-extra-pick');
+  await tap('[data-act=extraPick][data-it="단어 외우기"]');
+  await expect(page.locator('.screen.focus .pill')).toContainText('단어 외우기'); // the timer keeps going on the extra
+  await tap('[data-act=endAsk]');
+  await tap('.o.ask [data-act=outcome][data-k="COMPLETED"]');
+  await expect(page.locator('[data-act=did][data-k="HARD_FIRST"]')).toBeVisible(); // 2 planned tasks -> 어려운/쉬운 offered
+  await tap('[data-act=did][data-k="NOTICE"]'); await tap('[data-act=did][data-k="HARD_FIRST"]'); await tap('[data-act=did][data-k="CONCEPT"]');
+  await page.fill('.did-note', '세로셈은 일의 자리부터 더해요');
+  await shot('07-end-reports');
+  await tap('[data-act=finish]');
+  await expect.poll(() => sent.length, { timeout: 8000 }).toBeGreaterThan(0);
+  const slots = sent.map(o => +o.event_id.split(':b')[1]).sort((a, b) => a - b);
+  for (const n of [8, 23, 32, 50]) expect(slots).toContain(n);
+  expect(slots).not.toContain(51);
+  // the record keeps the extra and still reads as a finished plan
+  expect(await page.evaluate(() => { const r = JSON.parse(localStorage.getItem('rs2:state:v1')).records[0]; return [r.tasks.length, r.tasks.filter(t => t.extra).length, r.state]; }))
+    .toEqual([3, 1, expect.stringMatching(/COMPLETE|FLOW/)]);
   expect(errors).toEqual([]);
   await ctx.close();
 });

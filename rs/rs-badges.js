@@ -23,7 +23,10 @@
     19: ['FOCUS', 'QUIET_IMMERSION', 'READY_CHILD_QUIET_IMMERSION_V1'],
     20: ['SELF_CHOICE', 'VOLUNTARY_NEXT_TASK_CONTINUE', 'READY_VOLUNTARY_FLOW_CONTINUATION_V1'],
     21: ['RETURN_RECOVERY', 'SELF_RETURN', 'READY_EXPLICIT_PAUSE_RETURN_V1'],
+    8: ['EXTRA_TASK', 'VOLUNTARY_EXTRA_AFTER_REQUIRED_COMPLETE', 'READY_VOLUNTARY_EXTRA_CHOICE_V1'],
     22: ['RETURN_RECOVERY', 'FOCUS_RETURN', 'READY_EXPLICIT_FOCUS_RETURN_V1'],
+    23: ['RETURN_RECOVERY', 'SELF_NOTICE_RETURN', 'READY_EXPLICIT_SELF_NOTICE_RETURN_V1'],
+    32: ['CONCEPT_UNDERSTANDING', 'CONCEPT_UNDERSTANDING', 'READY_CHILD_CONCEPT_EXPLANATION_V1'],
     33: ['DEEP_THINKING', 'REFLECT_BEFORE_PROCEED', 'READY_EXPLICIT_REFLECTION_V1'],
     34: ['ERROR_CORRECTION', 'REREAD_CHECK', 'READY_EXPLICIT_REREAD_CHECK_V1'],
     39: ['BREAKTHROUGH', 'BLOCK_RESOLVED', 'READY_CHILD_STRATEGY_TO_COMPLETION_V1'],
@@ -46,7 +49,7 @@
   const BREAK_REASONS = ['화장실', '물·간식'];
   const CONDITION = '컨디션';
   // "이번 탐험에서 해낸 것": what the child taps on the end sheet (optional, its own words in a chip). code -> slot
-  const DID = { REREAD: 34, REFLECT: 33, RESIST: 45, BACK: 22, CHECK: 14, SWITCH: 52, HARD_FIRST: 50, EASY_FIRST: 51, CONDITION: 57 };
+  const DID = { REREAD: 34, REFLECT: 33, RESIST: 45, BACK: 22, NOTICE: 23, CONCEPT: 32, CHECK: 14, SWITCH: 52, HARD_FIRST: 50, EASY_FIRST: 51, CONDITION: 57 };
   // week board slots (오전 / 오후 / 저녁) by the hour the child pressed 출발
   const slotOf = h => (h < 12 ? 'am' : h < 18 ? 'pm' : 'ev');
 
@@ -56,14 +59,15 @@
   //   rec  the saved record (targetMs, focusMs)
   //   ctx  { carryBefore: S.carry before this exploration, carryAfter: S.carry after, startHour }
   function slotsFor(s, rec, ctx = {}) {
-    const tasks = s.tasks || [], done = tasks.filter(t => t.outcome === 'COMPLETED');
+    // the planned set (tasks) vs "하나 더" extras the child added after finishing it; extras never spoil the planned set
+    const every = s.tasks || [], tasks = every.filter(t => !t.extra), extra = every.filter(t => t.extra), done = every.filter(t => t.outcome === 'COMPLETED');
     if (!done.length) return [];
     const out = new Set(), laps = s.laps || [], pauses = (s.pauses || []).filter(p => !p.auto && p.e);
     const chose = s.chose || [], flow = s.flowNext || [], before = ctx.carryBefore || [];
     const did = new Set((s.did || []).filter(k => DID[k]));
-    const isDone = id => tasks.some(t => t.id === id && t.outcome === 'COMPLETED');
+    const isDone = id => every.some(t => t.id === id && t.outcome === 'COMPLETED');
     const hour = ctx.startHour != null ? ctx.startHour : new Date(s.startAt).getHours() + new Date(s.startAt).getMinutes() / 60;
-    const target = rec.targetMs, focus = rec.focusMs, all = done.length === tasks.length;
+    const target = rec.targetMs, focus = rec.focusMs, all = tasks.length > 0 && tasks.every(t => t.outcome === 'COMPLETED');
     if (hour >= 5 && hour < 7.5) out.add(1);                                     // started before 7:30 (the child pressed 출발)
     if (done.some(t => String(t.detail || '').trim())) out.add(5);               // wrote down exactly what to do (예: 익힘책 24~25쪽) and did it
     if (chose.some(isDone)) out.add(11);                                         // picked another task itself and finished it
@@ -93,7 +97,9 @@
     const cur = wk[di + '-' + slotOf(ctx.startHour != null ? ctx.startHour : d.getHours())];
     if (today.some(Boolean) && (!cur || cur.k === 'free')) out.add(6);
     // what the child itself said it did (end sheet chips)
-    for (const k of ['REREAD', 'REFLECT', 'RESIST', 'BACK', 'SWITCH', 'CONDITION']) if (did.has(k)) out.add(DID[k]);
+    for (const k of ['REREAD', 'REFLECT', 'RESIST', 'BACK', 'NOTICE', 'SWITCH', 'CONDITION']) if (did.has(k)) out.add(DID[k]);
+    if (did.has('CONCEPT') && String(s.concept || '').trim().length >= 4) out.add(32); // wrote what it understood in its own words
+    if (all && extra.some(t => t.outcome === 'COMPLETED')) out.add(8);               // planned set all done, then picked one more itself and did it
     if (did.has('CHECK') && focus <= target * 0.7) out.add(14);                  // finished well inside the time and still checked it
     if (tasks.length >= 2 && did.has('HARD_FIRST') !== did.has('EASY_FIRST')) out.add(did.has('HARD_FIRST') ? 50 : 51);
     return [...out].filter(n => M[n]).sort((a, b) => a - b);

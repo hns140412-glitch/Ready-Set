@@ -68,6 +68,15 @@ assert.deepEqual(B.slotsFor(ses({ tasks: [task('a', 'COMPLETED')], did: ['HARD_F
 assert.deepEqual(B.slotsFor(ses({ tasks: [task('a', 'PARTIAL')], did: ['REREAD', 'CHECK'] }), rec({ focusMs: 1 }), {}), []); // nothing finished, nothing reported
 assert.deepEqual(B.slotsFor(ses({ tasks: two, did: ['MADE_UP'] }), rec(), { carryAfter: [{}] }), []);
 
+// 하나 더: the planned set done, then an extra the child picked and finished (8); an unfinished extra never spoils the planned set
+const ab = [task('a', 'COMPLETED'), task('b', 'COMPLETED')];
+assert.deepEqual(B.slotsFor(ses({ tasks: ab.concat([task('x', 'COMPLETED', { extra: true })]) }), rec(), { carryAfter: [] }), [8, 17, 48]);
+assert.deepEqual(B.slotsFor(ses({ tasks: ab.concat([task('x', 'PARTIAL', { extra: true })]) }), rec(), { carryAfter: [{ root: 'x' }] }), [17]);
+assert.deepEqual(B.slotsFor(ses({ tasks: [task('a', 'COMPLETED'), task('b', 'PARTIAL'), task('x', 'COMPLETED', { extra: true })] }), rec(), { carryAfter: [{}] }), []);
+// 딴생각 알아채고 복귀 (23); 이해한 걸 한 줄로 needs real words (32)
+assert.deepEqual(B.slotsFor(ses({ tasks: two, did: ['NOTICE', 'CONCEPT'], concept: '분모가 같으면 분자끼리 더해요' }), rec(), { carryAfter: [{}] }), [23, 32]);
+assert.deepEqual(B.slotsFor(ses({ tasks: two, did: ['CONCEPT'], concept: '  네 ' }), rec(), { carryAfter: [{}] }), []);
+
 // observations follow the contract exactly and are keyed by session + badge (re-sending never double-counts)
 const obs = B.observationsFor(ses({ id: 'ses_q', tasks: [task('a', 'COMPLETED')] }), rec(), { carryAfter: [] });
 assert.deepEqual(obs.map(o => o.event_id), ['ses_q:b13', 'ses_q:b48']);
@@ -77,4 +86,4 @@ for (const o of obs) {
   assert.equal(o.badge_award_authorized, false); assert.equal(o.economy_mutation_authorized, false); assert.equal(o.catalog_activation_allowed, false);
 }
 assert.deepEqual(B.M[47], ['GOAL_COMPLETE', 'CARRY_OVER_COMPLETE', 'READY_CARRY_OVER_COMPLETION_V1']);
-console.log('PASS rs-badges: 33 Ready badge rules, explicit actions only, contract-exact observations');
+console.log('PASS rs-badges: 36 Ready badge rules, explicit actions only, contract-exact observations');
