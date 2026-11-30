@@ -1,0 +1,67 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>TAKY IDB isolated browser acceptance</title>
+<body><pre id="result">RUNNING</pre><script type="module">
+import {createReadyContentStore} from './ready-content-durable-store-v1.mjs';
+const p=document.querySelector('#result');
+const assert=(x,m)=>{if(!x)throw Error(m)};
+const mode=new URL(location.href).searchParams.get('mode');
+const store=createReadyContentStore({dbName:'TAKY_ISOLATED_IDB_BROWSER_TEST_20261123'});
+const A={packageId:'TEST_ALPHA',version:'1.0.0',generation:1,contentId:'CONTENT_ALPHA',
+book:{kind:'TAKY_STORYBOOK_V1',title:'문자의 시작',pages:[
+{heading:'A',body:'문자',image_asset_id:'IMAGE_A1'},{heading:'B',body:'훈민정음',image_asset_id:'IMAGE_A2'}]},
+assets:[{id:'IMAGE_A1',mime:'image/png',sha:'a'.repeat(64)},{id:'IMAGE_A2',mime:'image/png',sha:'b'.repeat(64)}]};
+const B={...A,packageId:'TEST_BETA',version:'2.0.0',generation:2,contentId:'CONTENT_BETA',
+  book:{...A.book,title:'두 번째 카드북'},
+  assets:[{id:'IMAGE_B1'},{id:'IMAGE_B2'}]};
+function parts(next){
+const contents=[next.contentId,...next.assets.map(a=>a.id)];
+return new Map(contents.map((id,i)=>[id,new Uint8Array([i+1,i+11,i+21])]));
+}
+try{
+  if(mode==='first'){
+    assert(await store.getActive()===null,'fresh active is null');
+    await store.stage(A,parts(A));
+    assert(await store.getActive()===null,'stage cannot publish');
+    await store.activate({prior:null,next:A});
+    const item=await store.getActiveContent();
+    assert(item.book.title==='문자의 시작','book present');
+    assert(item.files.size===3,'all bytes persisted');
+    assert(item.files.get('IMAGE_A2')[0]===3,'byte identity');
+    p.textContent='PASS_FIRST';
+  }else if(mode==='second'){
+    const before=await store.getActive();
+    assert(before.packageId==='TEST_ALPHA','cold restart restored alpha');
+    const content=await store.getActiveContent();
+    assert(content.files.get('IMAGE_A1')[0]===2,'binary bytes survived restart');
+    await store.stage(B,parts(B));
+    assert((await store.getActive()).packageId==='TEST_ALPHA','no partial activation');
+    try{await store.activate({prior:null,next:B});throw Error('stale activation passed')}
+    catch(e){assert(e.message==='ACTIVE_POINTER_CONFLICT','stale pointer blocked: '+e.message)}
+    await store.activate({prior:before,next:B});
+    assert((await store.getActive()).packageId==='TEST_BETA','activation committed');
+    await store.revoke(['TEST_ALPHA']);
+    assert((await store.getActive()).packageId==='TEST_BETA','revocation preserves current');
+    const policy=await store.getPolicy();
+    assert(policy.highestGeneration===2,'generation watermark persisted');
+    assert(policy.revokedIds.includes('TEST_ALPHA'),'revocation persisted');
+    await store.stage(A,parts(A));
+    let rejected=false;
+    try{await store.activate({prior:await store.getActive(),next:A})}
+    catch(e){rejected=e.message==='PACKAGE_REVOKED'||e.message==='GENERATION_REPLAY'}
+    assert(rejected,'revoked old package cannot reactivate');
+    assert((await store.getActive()).packageId==='TEST_BETA','replay did not change current');
+    p.textContent='PASS_SECOND';
+  }else if(mode==='third'){
+    const c=await store.getActiveContent();
+    assert(c?.packageId==='TEST_BETA','second cold restart retained beta');
+    assert(c.files.get('IMAGE_B2')[2]===23,'binary bytes retained');
+    assert((await store.getPolicy()).highestGeneration===2,'generation survived cold restart');
+    await store.revoke(['TEST_BETA']);
+    assert((await store.getActive())===null,'revoked package cannot remain active');
+    assert((await store.getPolicy()).revokedIds.includes('TEST_BETA'),'revocation saved');
+    p.textContent='PASS_THIRD';
+  }else throw Error('BAD_MODE');
+  document.body.dataset.state='PASS';
+}catch(e){
+  p.textContent='FAIL:'+e.message;document.body.dataset.state='FAIL';
+}
+</script></body></html>

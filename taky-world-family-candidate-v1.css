@@ -1,0 +1,3 @@
+/* Opt-in visual preview ONLY. No change to approved timer and Golden. */
+html.takyWorldPreview .worldSky{background:linear-gradient(180deg,rgba(7,43,70,.20) 0%,rgba(7,43,70,.03) 48%,rgba(7,43,70,.18) 100%),url("./assets/world/TAKY_world_atlas_v1_CANDIDATE.webp") center/cover no-repeat!important;}
+html.takyWorldPreview .worldSky:before,html.takyWorldPreview .worldSky:after{opacity:.35;}

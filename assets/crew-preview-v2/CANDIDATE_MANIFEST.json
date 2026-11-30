@@ -1,0 +1,201 @@
+{
+  "schema": "TAKY_READY_CREW_DERIVED_PREVIEW_V2",
+  "status": "CANDIDATE_ONLY",
+  "owner": "TAKY-ASSETS/characters/guides/CREW_POSE_CUTOUTS_20261110.json",
+  "source_approval_note": "Registered cutout hashes verified; group-origin approval SHA comparison remains pending",
+  "provenance": "Lossless composition/transparency with 384x530 alpha canvas; WebP quality 88",
+  "assets": [
+    {
+      "visual_id": 1,
+      "source_ref": "characters/guides/CORE6_POSES/01-dubi_stand_wave_point.png",
+      "source_sha256": "909946e6bfdb84a2285c7ecadfb1caa215fc862d28fd981624ece9f246f889b5",
+      "runtime_file": "01.webp",
+      "runtime_sha256": "1634a84cde238877eef8bbeadbc5a6eeaceebd768c8f8ae404eb7a7a1993756b",
+      "bytes": 51442
+    },
+    {
+      "visual_id": 2,
+      "source_ref": "characters/guides/CORE6_POSES/02-lori_stand_walk_thumbsup.png",
+      "source_sha256": "7707aa6814a7c1aed8ef8a49851cf4264a2bd02fb3f16e21243c1ea4a931bdd0",
+      "runtime_file": "02.webp",
+      "runtime_sha256": "fe30b82f78897f7d527ce8784c51c6c3417213a385c24a6ce018dc7277b93e93",
+      "bytes": 43768
+    },
+    {
+      "visual_id": 3,
+      "source_ref": "characters/guides/CORE6_POSES/03-ink_stand_think_tablet.png",
+      "source_sha256": "d5c27e9e2ec085361e3797b3091e6c84180c8a195971f05230be4b68db4d30e0",
+      "runtime_file": "03.webp",
+      "runtime_sha256": "be17124e152072ac15b2666dc9554c1cecae027d77ed54bc3b4a404853644a34",
+      "bytes": 51488
+    },
+    {
+      "visual_id": 4,
+      "source_ref": "characters/guides/CORE6_POSES/04-nova_stand_wink_thumbsup.png",
+      "source_sha256": "62b806f608153bf05278ddc0210bd7aec0384959d95ad81771f2c6cb74842df0",
+      "runtime_file": "04.webp",
+      "runtime_sha256": "e7580e93653b549063920aa85ad1a13a666ffe49531d8d526891de68bbbc8fab",
+      "bytes": 54804
+    },
+    {
+      "visual_id": 5,
+      "source_ref": "characters/guides/CORE6_POSES/05-take_stand_book_thumbsup.png",
+      "source_sha256": "d2b52f47dd1a61ac4d6e7dd3271956d8bff1dae95b7304c24602f6f14dbe910b",
+      "runtime_file": "05.webp",
+      "runtime_sha256": "4571300819e3e4d27c841e7b3a04534753dfc2ba50e0b888b0a80ee83a5639df",
+      "bytes": 48428
+    },
+    {
+      "visual_id": 6,
+      "source_ref": "characters/guides/CORE6_POSES/06-zero_stand_wink_thumbsup.png",
+      "source_sha256": "27781a7fbf3c40d70a1d5cfc9b4a533e85ff9a72549476144ef4023a284eb54a",
+      "runtime_file": "06.webp",
+      "runtime_sha256": "34079379814e78a1f649f03f35b351336777473834a1adda4c6f81bee3aea301",
+      "bytes": 45116
+    },
+    {
+      "visual_id": 7,
+      "source_ref": "characters/guides/GUIDE-07/07-sola_stand_look.png",
+      "source_sha256": "049041bd1292dfd454249a3ba28f2f0102280fac4a2846ade7f805c7c7ec0cc1",
+      "runtime_file": "07.webp",
+      "runtime_sha256": "b6b29eda7d440914dd1834781fac64209d51da92f500ccc7ecae3573df66027c",
+      "bytes": 58920
+    },
+    {
+      "visual_id": 8,
+      "source_ref": "characters/guides/GUIDE-08/08-belo_stand_wink_point.png",
+      "source_sha256": "31de2a21a953e245d6b4061ec4cb314a620b69170c517a284441857d94df5db6",
+      "runtime_file": "08.webp",
+      "runtime_sha256": "699c5277721259a6cfda2f0de07fc610765f28c725d39b48c5a03f2e1533781c",
+      "bytes": 57168
+    },
+    {
+      "visual_id": 9,
+      "source_ref": "characters/guides/GUIDE-09/09-moca_stand.png",
+      "source_sha256": "c0558c781ca88b3d64be580708d2c12af5f235d5e5cf1ba40ee36d654543963a",
+      "runtime_file": "09.webp",
+      "runtime_sha256": "25ede9401296a8be70d99274710ace12b0f56794d7c7d4b45bc70316739df367",
+      "bytes": 54330
+    },
+    {
+      "visual_id": 10,
+      "source_ref": "characters/guides/GUIDE-10/10-nia_stand_wings_open.png",
+      "source_sha256": "b189b8eed47d55b1621be1455088b97a9714ce062157fc3032cdfd6cdb8e9c12",
+      "runtime_file": "10.webp",
+      "runtime_sha256": "92c67d5d0cb991f0d112a8286a05ddf683b414ae3fc922ded53ecc72e08d37ac",
+      "bytes": 56104
+    },
+    {
+      "visual_id": 11,
+      "source_ref": "characters/guides/GUIDE-11/11-kiro_stand_hands_pocket.png",
+      "source_sha256": "f730ef277f02e11e9253689a7c32ff216787097ebb7001443af3979587e272fd",
+      "runtime_file": "11.webp",
+      "runtime_sha256": "4d66d33a44f24a69dfbfa878d8c13f18340a2c76365d0da6f0dc38c3486b7346",
+      "bytes": 49370
+    },
+    {
+      "visual_id": 12,
+      "source_ref": "characters/guides/GUIDE-12/12-peach_stand_wink_arms_open.png",
+      "source_sha256": "fa08cc06c132ae3796f14b74285ff9c3114c1fef3c7fe920960cfb4ec97db6b0",
+      "runtime_file": "12.webp",
+      "runtime_sha256": "ed682511c7d2bfa497cd91d353abcb1579f4dcf3f09551356c9ecbc215f24764",
+      "bytes": 56444
+    },
+    {
+      "visual_id": 13,
+      "source_ref": "characters/guides/GUIDE-13/13-mint_stand_map.png",
+      "source_sha256": "1081c584f6717eda809cddcea5aaa678a32194e9968b0ee1687853883b2c1e1b",
+      "runtime_file": "13.webp",
+      "runtime_sha256": "8a5bb63f61c6d5973bec69582e5c6feb9fcf8353283ecb855b8135fe423399af",
+      "bytes": 62022
+    },
+    {
+      "visual_id": 14,
+      "source_ref": "characters/guides/GUIDE-14/14-toto_stand_cap_salute.png",
+      "source_sha256": "ff1aa96bf47fb5e24367b94ced1f37931f08bb85e873a79bbaf719c529e5851c",
+      "runtime_file": "14.webp",
+      "runtime_sha256": "f78fa1ce430065df1bbb04e1fe06af53a776e8adde53a8af4b14b51b9d96ffdf",
+      "bytes": 63060
+    },
+    {
+      "visual_id": 15,
+      "source_ref": "characters/guides/GUIDE-15/15-rune_stand_wink_point.png",
+      "source_sha256": "f0c2f388e820acfb46458b9475e1beab411d426e1f8a314bf78f5627d9ee6b28",
+      "runtime_file": "15.webp",
+      "runtime_sha256": "eec583ca892b7bc9f456e6482513b67c34d75a2256bc296ed85479825339df5c",
+      "bytes": 56922
+    },
+    {
+      "visual_id": 16,
+      "source_ref": "characters/guides/GUIDE-16/16-popo_stand_wings.png",
+      "source_sha256": "405bc2315e0501b9b8a7002e8b8d3e864a1c00673b3859fa7f472f516c0b8bd0",
+      "runtime_file": "16.webp",
+      "runtime_sha256": "341a0afacecff73d20b746d7083e9e5cc87bf2a7ed68bee7c1c3e6f061c15c42",
+      "bytes": 64428
+    },
+    {
+      "visual_id": 17,
+      "source_ref": "characters/guides/GUIDE-17/17-maru_stand_map.png",
+      "source_sha256": "1a8e43576fd278e0ca215a53db067946304cd2204b6700effdfd968b8f37d360",
+      "runtime_file": "17.webp",
+      "runtime_sha256": "c1f263efd3c51497ed3513272e2e27978a80951c2e12aa3cb4482a0058ccde05",
+      "bytes": 54428
+    },
+    {
+      "visual_id": 18,
+      "source_ref": "characters/guides/GUIDE-18/18-bori_stand_camera.png",
+      "source_sha256": "7e378a69b9cba5118bb3f3a4cb76a599eec637dc484b29aa4da343502a417dac",
+      "runtime_file": "18.webp",
+      "runtime_sha256": "86ff9c6dd16ebcf4fbcc5592c2ba3d042786b1e9f978da48fe4b410dc1017b4d",
+      "bytes": 54664
+    },
+    {
+      "visual_id": 19,
+      "source_ref": "characters/guides/GUIDE-19/19-rin_sit_think.png",
+      "source_sha256": "01549fe7b457adde969c49f724046797931b0854043c83787bb79a38ab1da13d",
+      "runtime_file": "19.webp",
+      "runtime_sha256": "62cf4b5ab4efe58e64bec9cdf019f8abc489d3e45ad642b9008db00a68ba7d7c",
+      "bytes": 45230
+    },
+    {
+      "visual_id": 20,
+      "source_ref": "characters/guides/GUIDE-20/20-lumi_stand_notebook_headphones.png",
+      "source_sha256": "ceb97d3b22986bc87fc62d597f26114fccd650d51ebecfe8af6f99d914431cf8",
+      "runtime_file": "20.webp",
+      "runtime_sha256": "cea0e5271e44d29c2a32aa123ce04095d085ef4f591b2a6feb169a1c3764577a",
+      "bytes": 53064
+    },
+    {
+      "visual_id": 21,
+      "source_ref": "characters/guides/GUIDE-21/21-tess_stand.png",
+      "source_sha256": "ff346a7b02ad1d9f69ec902f68fa7f3bbec0b3b67ace5cebe509fdcd8be2187a",
+      "runtime_file": "21.webp",
+      "runtime_sha256": "62ca11e2423730f1af679274950721f7bb5fda8c978c5d4a8326673bfc78e34f",
+      "bytes": 48482
+    },
+    {
+      "visual_id": 22,
+      "source_ref": "characters/guides/GUIDE-22/22-sel_stand.png",
+      "source_sha256": "c4370543af795747d03c84fad78cf7a4c740c2c184fb5c696991e869bf93b744",
+      "runtime_file": "22.webp",
+      "runtime_sha256": "ca0194234160480c859b2589d92fc7386c38d4f9a413824f45083b01a53b94a2",
+      "bytes": 53914
+    },
+    {
+      "visual_id": 23,
+      "source_ref": "characters/guides/GUIDE-23/23-zeke_stand_tablet.png",
+      "source_sha256": "b838a9ad191c8e26bc3774d49d528b3accf069a2055401cfdc6f08d4d433b232",
+      "runtime_file": "23.webp",
+      "runtime_sha256": "daa904ae0e9345c752cb55d09a27e6cf7b64b583e69a085fc6ca9bf897621352",
+      "bytes": 40398
+    },
+    {
+      "visual_id": 24,
+      "source_ref": "characters/guides/GUIDE-24/24-vivi_stand_peace_camera.png",
+      "source_sha256": "051b8b8e1365fe94bf098d1b994cd3f48539d9029de47f38700ca1196fd9a589",
+      "runtime_file": "24.webp",
+      "runtime_sha256": "533b2144861206b6798b12fc248584e29a7a5afaa6e22de999f80c8065e82252",
+      "bytes": 62576
+    }
+  ]
+}

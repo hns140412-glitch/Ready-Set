@@ -35,6 +35,13 @@ for(const app of ['hide-seek','snap-pop']){
  const before=ids();R.setInterruption('PAUSE',true);
  h.c.ReadySetRev07.launchSpecialist(app);const url=new URL(h.c.assigned),s=h.c.state.activeSession;
  assert.equal(url.searchParams.get('lap_id'),s.rev07.active_lap_id);assert.equal(url.searchParams.get('session_start_at'),String(s.startAt));assert.equal(url.searchParams.get('paused_at'),String(s.pausedAt));assert.equal(url.searchParams.get('state_owner'),'ready-set');assert.ok(url.searchParams.get('pause_intervals'));
+ if(app==='hide-seek'){
+   assert.equal(url.searchParams.get('ready_planner_id'),'p1');
+   assert.equal(url.searchParams.get('ready_planner_date'),today);
+   assert.equal(url.searchParams.get('ready_input_contract'),'PLANNER_SNAPSHOT_V1');
+   assert.equal(url.searchParams.has('task_title'),false,
+     'Child assignment content must not leak into URL');
+ }
  now+=5000;h.fire('pageshow');assert.equal(ids(),before);R.setInterruption('PAUSE',false);
 }
 const beforeOffline=R.times().focus;h.fire('offline');now+=20000;h.fire('online');h.fire('pageshow');assert.equal(R.times().focus,beforeOffline+20000);assert.equal(ids(),identity);
@@ -81,7 +88,11 @@ assert.equal(R.times().focus,70000);assert.equal(R.times().issue,5000);R.setInte
 // Execute the actual recording-save function with deterministic storage completion/failure.
 const recording=fs.readFileSync('ready-focus-tools-v1.js','utf8');
 vm.runInContext(recording.slice(recording.indexOf('  async function saveRecording(){'),recording.indexOf('  function bindRecordingRoundTrip(){')),h.c);
-Object.assign(h.c,{currentAudio:{type:'audio/webm'},toast(){},markRecordingCompleted(){},resetRecordingUI(){},ensure(){}});
+// Keep the recording-save fixture aligned with the current audio-post path.
+ // In production rawAudio/currentReport are closure variables; missing fixture
+ // globals previously caused a synchronous ReferenceError and false timer fail.
+ Object.assign(h.c,{currentAudio:{type:'audio/webm'},rawAudio:null,currentReport:null,
+   toast(){},markRecordingCompleted(){},resetRecordingUI(){},ensure(){}});
 let finishSave;h.c.storeAudio=()=>new Promise(resolve=>{finishSave=resolve});
 const beforeSave=R.times().focus,pendingSave=h.c.saveRecording();now+=3000;
 assert.equal(R.times().focus,beforeSave);assert.equal(R.times().issue,5000);finishSave();await pendingSave;

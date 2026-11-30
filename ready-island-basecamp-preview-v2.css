@@ -1,0 +1,51 @@
+/* TAKY Ready BASE CAMP V2 — candidate only, query opt-in; app runtime remains authoritative */
+html.readyIslandEnabled #homeView{background:#82cdec!important}
+html.readyIslandEnabled #homeView > .topbar{display:none!important}
+html.readyIslandEnabled #homeView .homeMain{margin:0!important;padding:0!important;max-width:none!important;width:100%!important;min-height:100dvh!important;overflow:visible}
+html.readyIslandEnabled #homeView .homeMain > :not(#readyIslandStage){display:none!important}
+html.readyIslandEnabled #homeView > .bottomNav{z-index:51;background:rgba(253,252,246,.97)!important;border-top:1px solid #dbe6e8;box-shadow:0 -6px 20px rgba(20,56,79,.1);padding-bottom:max(6px,env(safe-area-inset-bottom))!important}
+#readyIslandStage{position:relative;min-height:100dvh;overflow:hidden;color:#fff;background:#62b9d4 url('./assets/world/TAKY_ready_basecamp_L0_PREVIEW_v2.webp') 50% 47%/cover no-repeat;isolation:isolate;font-family:"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+#readyIslandStage[hidden]{display:none!important}
+#readyIslandStage:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(6,33,56,.72) 0%,rgba(11,55,78,.34) 25%,rgba(16,49,67,.09) 48%,rgba(17,46,66,.17) 68%,rgba(12,44,63,.76) 92%);pointer-events:none}
+#readyIslandStage *{box-sizing:border-box}
+#readyIslandStage button{font-family:inherit;cursor:pointer}
+#readyIslandStage button:focus-visible{outline:3px solid #f9cc7b;outline-offset:4px}
+#readyIslandStage .rwiTop{position:relative;z-index:8;padding:max(50px,calc(env(safe-area-inset-top) + 22px)) 21px 0;display:flex;justify-content:space-between;align-items:start;gap:12px}
+#readyIslandStage .rwiBrand{font-size:25px;font-weight:1000;line-height:1;letter-spacing:-.045em;text-shadow:0 2px 10px #13334d}
+#readyIslandStage .rwiBrand small{font-size:10px;font-weight:850;display:block;letter-spacing:.12em;margin-top:7px}
+#readyIslandStage .rwiGuide{font-size:12px;line-height:1.3;font-weight:900;border:1px solid rgba(255,255,255,.88);border-radius:18px;background:rgba(245,251,253,.95);padding:7px 10px;color:#163f6b;max-width:156px;display:flex;align-items:center;gap:8px}
+#readyIslandStage .rwiGuide img{width:34px;height:40px;object-fit:contain;flex:none}
+#readyIslandStage .rwiGuide span{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#readyIslandStage .rwiTitle{position:relative;z-index:3;margin:22px 22px 0;text-shadow:0 2px 12px #123953aa}
+#readyIslandStage .rwiTitle small{display:block;font-weight:900;letter-spacing:.1em;font-size:11px}
+#readyIslandStage .rwiTitle h1{font-size:clamp(27px,7.6vw,34px);line-height:1.15;letter-spacing:-.055em;margin:9px 0 8px;font-weight:950}
+#readyIslandStage .rwiTitle p{font-size:12px;line-height:1.5;margin:0;max-width:260px;font-weight:800}
+#readyIslandStage .rwiPlace{display:inline-block;background:rgba(255,255,255,.92);color:#234d6d;border:1px solid rgba(255,255,255,.95);border-radius:14px;padding:8px 11px;max-width:240px;font-size:11px;line-height:1.5;font-weight:900;text-shadow:none;margin-top:11px}
+#readyIslandStage .rwiMap{position:relative;z-index:2;margin:17px 15px 0;height:clamp(300px,41dvh,380px)}
+#readyIslandStage .rwiTask{position:absolute;min-width:115px;max-width:147px;text-align:left;border:1px solid #f0e8d0;background:rgba(255,253,244,.96);border-radius:17px;color:#153d62;box-shadow:0 8px 19px rgba(18,45,66,.25);padding:10px 12px 10px;overflow:hidden}
+#readyIslandStage .rwiTask:nth-child(1){top:3%;left:5%}
+#readyIslandStage .rwiTask:nth-child(2){top:17%;right:3%}
+#readyIslandStage .rwiTask:nth-child(3){top:51%;left:4%}
+#readyIslandStage .rwiTask:nth-child(4){top:60%;right:2%}
+#readyIslandStage .rwiTask span{display:block;font-size:12px;font-weight:950;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#readyIslandStage .rwiTask small{display:block;font-size:10px;color:#5c7186;font-weight:850;line-height:1.4;margin-top:4px}
+#readyIslandStage .rwiTask b{font-size:13px;letter-spacing:-.01em;vertical-align:middle}
+#readyIslandStage .rwiTask i{font-style:normal;color:#237ec7;font-size:12px}
+#readyIslandStage .rwiTask.isHelp{background:#fcf5e9;border-color:#e6d2b8}
+#readyIslandStage .rwiTask.isCompleted{background:#ecf8f3;border-color:#afd4c6}
+#readyIslandStage .rwiEmpty{margin:50px 25px 0;background:#fffdf4ed;color:#164163;border:1px solid #fff9;border-radius:20px;padding:16px;text-align:center;font-weight:800;font-size:12px;line-height:1.7}
+#readyIslandStage .rwiBottom{position:absolute;left:18px;right:18px;bottom:max(116px,calc(env(safe-area-inset-bottom) + 102px));z-index:8}
+#readyIslandStage .rwiCompanion{display:flex;gap:10px;align-items:flex-end;margin-bottom:12px}
+#readyIslandStage .rwiCompanion img{width:100px;height:117px;object-fit:contain;object-position:bottom;filter:drop-shadow(0 7px 7px #1c3959a1)}
+#readyIslandStage .rwiCompanion .rwiFallback{width:84px;height:84px;border:2px solid #fff9;border-radius:22px;background:#fffdf4eb;color:#153d66;display:grid;place-items:center;font-weight:950;text-align:center;font-size:12px}
+#readyIslandStage .rwiSpeech{background:#fffefaed;color:#153c65;box-shadow:0 6px 19px #11385057;border-radius:18px;padding:12px 14px;font-size:12px;font-weight:900;line-height:1.45;max-width:220px}
+#readyIslandStage .rwiActions{display:flex;gap:8px}
+#readyIslandStage .rwiPrimary{flex:2;border:1px solid #bde9ff;min-height:51px;border-radius:18px;background:linear-gradient(#4bb9ff,#1872d8);color:white;font-size:15px;font-weight:950;box-shadow:0 6px 17px #123e6590,inset 0 2px #fff8}
+#readyIslandStage .rwiSecondary{flex:1;border:1px solid #fdfbf2;min-height:51px;border-radius:18px;background:#fffdf4f2;color:#16436e;font-size:12px;font-weight:900}
+#readyIslandStage .rwiInfo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:10px;font-weight:900;color:#fff;line-height:1.4;text-shadow:0 1px 4px #153b52}
+@media(max-width:375px){#readyIslandStage .rwiMap{height:clamp(270px,37dvh,340px);margin-top:12px}#readyIslandStage .rwiTitle{margin-top:14px}#readyIslandStage .rwiTitle h1{font-size:27px}#readyIslandStage .rwiTask{min-width:102px;max-width:130px;padding:9px 9px}#readyIslandStage .rwiCompanion img{width:81px;height:95px}#readyIslandStage .rwiBottom{bottom:max(96px,calc(env(safe-area-inset-bottom) + 90px))}}
+@media(max-height:740px){#readyIslandStage .rwiMap{height:260px}#readyIslandStage .rwiTitle h1{font-size:25px}#readyIslandStage .rwiBottom{bottom:max(94px,calc(env(safe-area-inset-bottom) + 88px))}#readyIslandStage .rwiCompanion img{width:72px;height:83px}}
+@media(prefers-reduced-motion:reduce){#readyIslandStage *{transition:none!important;animation:none!important}}
+
+/* Launcher remains functional through the guide badge. Avoid covering the primary CTA. */
+html.readyIslandEnabled #takyCrewSelectionLauncher{display:none!important}

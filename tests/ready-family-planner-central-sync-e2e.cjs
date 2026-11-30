@@ -19,9 +19,17 @@ function device(endpoint,member='A',initialPlanner=null){
  const document={readyState:'loading',visibilityState:'visible',documentElement:{dataset:{}},body:{appendChild(n){nodes.set(n.id,n)}},
    addEventListener,createElement:()=>makeNode(),getElementById:id=>nodes.get(id)||null};
  let currentMember=member;
- const network={offline:false,dropNextWriteReply:false};
+ const network={offline:false,dropNextWriteReply:false,pauseNextRead:false,readStarted:null,releaseRead:null,postCount:0};
  const fetchImpl=async(url,opt={})=>{
   if(network.offline)throw Error('NETWORK_OFFLINE');
+  if(opt.method==='GET'&&network.pauseNextRead){
+    network.pauseNextRead=false;
+    let release;const gate=new Promise(done=>release=done);
+    network.releaseRead=release;
+    network.readStarted?.();
+    await gate;
+  }
+  if(opt.method==='POST')network.postCount++;
   const u=new URL(url);
   const o=await endpoint.handle({path:u.pathname,method:opt.method,headers:opt.headers||{},
      query:Object.fromEntries(u.searchParams.entries()),body:opt.body});
@@ -109,6 +117,38 @@ function device(endpoint,member='A',initialPlanner=null){
   const record=await store.getWithMetadata('families/F1/members/A/user-data/planner_snapshot/ready-planner-current-v1',{type:'json'});
   assert.equal(record.data.payload.planner.assignmentFacts['HW-1'].title,'오프라인 작업 보존');
   assert.equal(record.data.learning_review_status,'NOT_APPLICABLE');
+  // Logout while the server GET is pending must cancel hydration and writes.
+  const pending=device(endpoint,'A');
+  let markRead;
+  const readStarted=new Promise(done=>markRead=done);
+  pending.network.pauseNextRead=true;pending.network.readStarted=markRead;
+  const inflight=pending.api.sync();
+  await readStarted;
+  pending.window.TAKY_FAMILY_RUNTIME=undefined;
+  pending.window.dispatchEvent({type:'taky-central-auth-cleared'});
+  pending.network.releaseRead();
+  const cancelled=await inflight;
+  assert.equal(cancelled.state,'AUTH_CONTEXT_CHANGED');
+  assert.equal(pending.snapshot().assignmentFacts,undefined);
+  assert.equal(pending.storage.getItem('ready_planner_sync_scope_v1'),null);
+  assert.equal(pending.network.postCount,0);
+  // A queued local upload must also stop before POST if identity is cleared
+  // during the preceding server comparison GET.
+  const pendingUpload=device(endpoint,'A');
+  assert.equal((await pendingUpload.api.sync()).state,'SERVER_RESTORED');
+  pendingUpload.storage.setItem('readyset_planner_v1',JSON.stringify({assignmentFacts:{'HW-1':{title:'MUST_NOT_POST_AFTER_LOGOUT'}},days:{}}));
+  let uploadedRead;
+  const uploadReadStarted=new Promise(done=>uploadedRead=done);
+  pendingUpload.network.pauseNextRead=true;pendingUpload.network.readStarted=uploadedRead;
+  const basePostCount=pendingUpload.network.postCount;
+  const writeAttempt=pendingUpload.api.sync();
+  await uploadReadStarted;
+  pendingUpload.window.TAKY_FAMILY_RUNTIME=undefined;
+  pendingUpload.window.dispatchEvent({type:'taky-central-auth-cleared'});
+  pendingUpload.network.releaseRead();
+  assert.equal((await writeAttempt).state,'AUTH_CONTEXT_CHANGED');
+  assert.equal(pendingUpload.network.postCount,basePostCount);
+  assert.equal(pendingUpload.snapshot().assignmentFacts['HW-1'].title,'MUST_NOT_POST_AFTER_LOGOUT');
   console.log('READY_FAMILY_PLANNER_CENTRAL_SYNC_E2E_PASS',JSON.stringify({
     authenticated_central_record:true,member_scoped:true,two_device_restore:true,concurrent_etag_conflict_blocked:true,
     legacy_import_explicit:true,scope_switch_safe_block:true,planner_foundation_roundtrip:true,learning_engine_not_polluted:true

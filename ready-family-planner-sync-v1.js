@@ -8,6 +8,7 @@ const MARK='ready_planner_sync_scope_v1', ARCHIVE='ready_planner_local_preservat
 const scopedCacheKey=scope=>'ready_planner_member_cache_v1_'+encodeURIComponent(scope);
 const PKEY='readyset_planner_v1', FKEY='ready_foundation_v1', CORE_KEY='readyset_state';
 let working=false, scheduled=null, quiet=false, state='WAITING_FOR_CENTRAL_AUTH', conflict=null;
+let authEpoch=0;
 const text=v=>String(v??'').trim();
 function localObj(k) {
  const raw=localStorage.getItem(k);
@@ -105,7 +106,11 @@ async function context(){
  if(!family_id||!member_id) return null;
  const apiBase=new URL(r.apiBaseUrl,location.href);
  if(apiBase.protocol!=='https:'&&!['127.0.0.1','localhost'].includes(apiBase.hostname))throw Error('PLANNER_SECURE_BACKEND_REQUIRED');
- return {family_id,member_id,scope:family_id+'/'+member_id,apiBase,token:await r.getToken(),fetchImpl:r.fetchImpl||fetch};
+ // Native Window.fetch must keep its original receiver (Chrome/Safari).
+ // A detached fetch stored on c otherwise throws Illegal invocation on sync.
+ const transport=r.fetchImpl||window.fetch;
+ return {family_id,member_id,scope:family_id+'/'+member_id,apiBase,
+  token:await r.getToken(),fetchImpl:(...args)=>transport.call(window,...args)};
 }
 async function remoteGet(c){
  const q=new URLSearchParams({family_id:c.family_id,member_id:c.member_id,record_type:TYPE,record_id:ID});
@@ -132,12 +137,16 @@ async function remoteWrite(c,s,etag){
 }
 async function sync(){
  if(working)return {state:'ALREADY_RUNNING'};
+ const epoch=authEpoch,owner=window.TAKY_FAMILY_RUNTIME;
+ const stale=()=>epoch!==authEpoch||owner!==window.TAKY_FAMILY_RUNTIME;
  working=true;
  let switchedScope=false;
  try{
   const c=await context();
+  if(stale())return status('AUTH_CONTEXT_CHANGED');
   if(!c)return status('CENTRAL_AUTH_UNAVAILABLE');
   let previous=marker(), s=snapshot(), hash=await digest(s);
+  if(stale())return status('AUTH_CONTEXT_CHANGED');
   if(previous?.scope && previous.scope!==c.scope){
     // Do not transfer a running learner session across members.
     let core=null;try{core=JSON.parse(localStorage.getItem(CORE_KEY)||'null')}catch{}
@@ -166,12 +175,14 @@ async function sync(){
     try{window.dispatchEvent(new Event('ready-planner-remote-restored'));}catch{}
   }
   const remote=await remoteGet(c);
+  if(stale())return status('AUTH_CONTEXT_CHANGED');
   if(!previous){
    if(hasData(s))return status('LOCAL_OWNERSHIP_REVIEW_REQUIRED');
    if(remote.record){
     const payload=remote.record.payload;
     if(!hydrate(payload))return status('ACTIVE_SESSION_RESTORE_DEFERRED');
     const remoteHash=await digest(payload);
+    if(stale())return status('AUTH_CONTEXT_CHANGED');
     storeMarker({scope:c.scope,etag:remote.etag,ack_sha256:remoteHash});
     return status('SERVER_RESTORED');
    }
@@ -184,14 +195,18 @@ async function sync(){
     // Accept exactly the same server payload as an ACK; never overwrite a
     // different server revision without user confirmation.
     if(remote.record && await digest(remote.record.payload)===hash){
+      if(stale())return status('AUTH_CONTEXT_CHANGED');
       storeMarker({scope:c.scope,etag:remote.etag,ack_sha256:hash});
       return status('SERVER_ACK_RECOVERED');
     }
     return status('CONFLICT_REVIEW_REQUIRED',{reason:'REMOTE_VERSION_CHANGED'});
    }
+   if(stale())return status('AUTH_CONTEXT_CHANGED');
    const result=await remoteWrite(c,s,previous.etag);
+   if(stale())return status('AUTH_CONTEXT_CHANGED');
    if(result.conflict)return status('CONFLICT_REVIEW_REQUIRED',{reason:'SERVER_ETAG_CONFLICT'});
    const currentHash=await digest(snapshot());
+   if(stale())return status('AUTH_CONTEXT_CHANGED');
    storeMarker({scope:c.scope,etag:result.etag,ack_sha256:hash});
    if(currentHash!==hash)schedule();
    return status('SERVER_ACKNOWLEDGED');
@@ -205,33 +220,41 @@ async function sync(){
   if(remote.missing&&previous.etag)return status('CONFLICT_REVIEW_REQUIRED',{reason:'SERVER_RECORD_MISSING'});
   return status('SYNCED');
  }catch(error){return status('SYNC_RETRY_REQUIRED',{reason:String(error?.message||error)})}
- finally{working=false;if(switchedScope){try{location.reload?.()}catch{}}}
+ finally{working=false;if(switchedScope&&!stale()){try{location.reload?.()}catch{}}}
 }
 async function resolveConflict(action){
  if(!['USE_SERVER','KEEP_LOCAL'].includes(action))
   return status('CONFLICT_REVIEW_REQUIRED',{reason:'RECOVERY_ACTION_REQUIRED'});
  if(working)return status('ALREADY_RUNNING');
+ const epoch=authEpoch,owner=window.TAKY_FAMILY_RUNTIME;
+ const stale=()=>epoch!==authEpoch||owner!==window.TAKY_FAMILY_RUNTIME;
  working=true;
  try{
   const c=await context();
+  if(stale())return status('AUTH_CONTEXT_CHANGED');
   if(!c)return status('CENTRAL_AUTH_UNAVAILABLE');
   const prior=marker(),s=snapshot(),digestBefore=await digest(s);
   if(prior?.scope && prior.scope!==c.scope)return status('UNBOUND_LOCAL_OWNER');
   const remote=await remoteGet(c);
+  if(stale())return status('AUTH_CONTEXT_CHANGED');
   if(!remote.record)return status('CONFLICT_REVIEW_REQUIRED',{reason:'SERVER_RECORD_UNAVAILABLE'});
   if(await digest(snapshot())!==digestBefore)
    return status('CONFLICT_REVIEW_REQUIRED',{reason:'LOCAL_RECORD_CHANGED_DURING_REVIEW'});
+  if(stale())return status('AUTH_CONTEXT_CHANGED');
   if(action==='USE_SERVER'){
    backupLocal(c.scope,s);
    if(!hydrate(remote.record.payload))return status('ACTIVE_SESSION_RESTORE_DEFERRED');
-   storeMarker({scope:c.scope,etag:remote.etag,
-    ack_sha256:await digest(remote.record.payload)});
+   const remoteHash=await digest(remote.record.payload);
+   if(stale())return status('AUTH_CONTEXT_CHANGED');
+   storeMarker({scope:c.scope,etag:remote.etag,ack_sha256:remoteHash});
    return status('SERVER_RESTORED');
   }
   // User has explicitly selected this device's record; ETag still prevents
   // destroying another update that arrived while the decision was being made.
   backupLocal(c.scope,s);
+  if(stale())return status('AUTH_CONTEXT_CHANGED');
   const posted=await remoteWrite(c,s,remote.etag);
+  if(stale())return status('AUTH_CONTEXT_CHANGED');
   if(posted.conflict)return status('CONFLICT_REVIEW_REQUIRED',{reason:'CONCURRENT_UPDATE_DURING_REVIEW'});
   storeMarker({scope:c.scope,etag:posted.etag,ack_sha256:digestBefore});
   if(await digest(snapshot())!==digestBefore)schedule();
@@ -241,13 +264,19 @@ async function resolveConflict(action){
 }
 async function approveLocalImport(){
  if(working)return status('ALREADY_RUNNING');
- const c=await context();if(!c)return status('CENTRAL_AUTH_UNAVAILABLE');
+ const epoch=authEpoch,owner=window.TAKY_FAMILY_RUNTIME;
+ const stale=()=>epoch!==authEpoch||owner!==window.TAKY_FAMILY_RUNTIME;
+ const c=await context();if(stale())return status('AUTH_CONTEXT_CHANGED');
+ if(!c)return status('CENTRAL_AUTH_UNAVAILABLE');
  const previous=marker();if(previous?.scope && previous.scope!==c.scope)return status('UNBOUND_LOCAL_OWNER');
  const s=snapshot();if(!hasData(s))return sync();
  const remote=await remoteGet(c);
+ if(stale())return status('AUTH_CONTEXT_CHANGED');
  if(remote.record)return status('REMOTE_AND_LOCAL_CONFLICT');
+ if(stale())return status('AUTH_CONTEXT_CHANGED');
  backupLocal(c.scope,s);
  const result=await remoteWrite(c,s,null);
+ if(stale())return status('AUTH_CONTEXT_CHANGED');
  if(result.conflict)return status('REMOTE_AND_LOCAL_CONFLICT');
  storeMarker({scope:c.scope,etag:result.etag,ack_sha256:await digest(s)});
  return status('SERVER_ACKNOWLEDGED');
@@ -259,7 +288,10 @@ function schedule(){
 window.ReadyFamilyPlannerSyncV1=Object.freeze({version:VERSION,sync,approveLocalImport,resolveConflict,status:()=>({state,detail:conflict}),schedule});
 window.addEventListener('ready-planner-local-change',schedule);
 window.addEventListener('ready-foundation-change',schedule);
-window.addEventListener('taky-central-auth-ready',()=>void sync());
+window.addEventListener('taky-central-auth-ready',()=>{authEpoch++;void sync()});
+window.addEventListener('taky-central-auth-cleared',()=>{
+ authEpoch++;status('AUTH_SIGNED_OUT');
+});
 window.addEventListener('online',()=>void sync());
 window.addEventListener('pageshow',()=>void sync());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void sync();});

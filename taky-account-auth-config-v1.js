@@ -7,6 +7,9 @@ const APPROVED_ORIGINS=Object.freeze([
   'https://hide-seek-taky.netlify.app',
   'https://cheerful-pothos-d1c3ee.netlify.app'
 ]);
-const apiBaseUrl=typeof window.TAKY_CENTRAL_API_BASE_URL==='string'?window.TAKY_CENTRAL_API_BASE_URL.trim():'';
+// Stable existing family-user-data backend. An explicitly provisioned
+// trusted central endpoint may override this; avoid reliance on a rotating tunnel.
+const apiBaseUrl=typeof window.TAKY_CENTRAL_API_BASE_URL==='string'&&window.TAKY_CENTRAL_API_BASE_URL.trim()
+  ?window.TAKY_CENTRAL_API_BASE_URL.trim():'https://taky-mobile.netlify.app';
 window.TAKY_ACCOUNT_AUTH_CONFIG=Object.freeze({version:VERSION,googleClientId:GOOGLE_WEB_CLIENT_ID,approvedOrigins:APPROVED_ORIGINS,apiBaseUrl});
 })();
