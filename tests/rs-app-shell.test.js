@@ -13,9 +13,12 @@ const tag = (html.match(/rs\/rs-app\.js\?v=([0-9a-z]+)/) || [])[1];
 assert.ok(tag, 'index.html loads rs/rs-app.js with a ?v= tag');
 for (const f of ['rs/rs.css', 'rs/crew.js', 'rs/rs-app.js']) {
   assert.ok(html.includes(`${f}?v=${tag}`), `index.html loads ${f}?v=${tag}`);
-  assert.ok(sw.includes(`./${f}?v=${tag}`), `sw.js precaches ${f}?v=${tag}`);
+  assert.ok(sw.includes(`'./${f}?v='+ASSET_TAG`), `sw.js precaches ${f}?v=ASSET_TAG`);
 }
-assert.ok(sw.includes(`ready-set:rebuild-${tag}`), 'sw cache name carries the same tag');
+assert.ok(sw.includes(`const ASSET_TAG='${tag}'`), 'sw ASSET_TAG matches the index.html ?v tag');
+assert.ok(sw.includes("importScripts('./ready-release-v01.js')"), 'sw reads the shared release authority');
+assert.ok(sw.includes("const CACHE='ready-set:'+RELEASE.release_id"), 'sw cache name is the shared release ID');
+assert.ok(!/skipWaiting/.test(sw.split("addEventListener('message'")[0].replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')), 'install does not skipWaiting unconditionally');
 for (const m of (app + css).matchAll(/rs\/(?:art|items)\/[\w-]+\.webp\?v=([0-9a-z]+)/g)) assert.equal(m[1], tag, `art URL ${m[0]} uses the current tag`);
 
 // every local rs/ or assets/ file referenced by the app exists

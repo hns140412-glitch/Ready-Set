@@ -44,7 +44,7 @@
     try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && typeof v === 'object') { const o = Object.assign(blank(), v); if (o.plan && !BGMS.some(b => b[0] === o.plan.bgm)) o.plan.bgm = 'essential'; return o; } } catch (e) { /* ignore */ }
     return blank();
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage blocked */ } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage blocked */ return; } try { globalThis.dispatchEvent(new CustomEvent('readyset-state-saved')); } catch (e) { /* no event target */ } }
 
   const UI = { screen: null, ov: null, sheetCat: null, sheetSel: [], obPage: 0, obEdit: false, calMonth: null, calSel: null, rec: { phase: 'ready', takes: [], sel: -1 }, share: null };
   function go(screen, opts) { if (screen !== UI.screen) { const t = $('#toast'); if (t) t.classList.remove('on'); } UI.screen = screen; UI.ov = null; Object.assign(UI, opts || {}); render(); }
@@ -787,8 +787,11 @@
       im.onerror = rej; im.src = src;
     });
   }
-  // AI 2.5D characters (server function, paid, locked until Taky turns it on). Falls back to the on-device toon.
-  function aiCharacters(d, dirs, key) {
+  // AI 2.5D characters (server function, PAID). LOCKED: never requested automatically from a child photo.
+  // A future authorized path must pass a separate adult approval AND a per-request cost confirmation.
+  // Until then the free on-device toon (A/B/C) is the only character source.
+  function aiCharacters(d, dirs, key, approval) {
+    if (!(approval && approval.adultApproved === true && approval.requestConfirmed === true)) return false;
     if (UI.ai && UI.ai.key === key) return;
     UI.ai = { key, state: 'pending' };
     fetch('/api/rs-character', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ photo: d.photo, dirs, hood: d.hood || 'navy', item: d.item, confirmCost: true }) })
@@ -843,7 +846,7 @@
       const choice = d.character || 'A', hood = d.hood || 'navy';
       const dirs = vibeDirs(d), tk = d.photo + '|' + dirs.join();
       if (d.photo && !(UI.toon && UI.toon.key === tk)) { UI.toon = { key: tk, v: [] }; Promise.all(dirs.map(v => toonify(d.photo, v))).then(v => { if (UI.toon && UI.toon.key === tk) { UI.toon.v = v; if (UI.screen === 'obArrival') render(); } }).catch(() => {}); }
-      if (d.photo) aiCharacters(d, dirs, tk);
+      // paid AI generation is NOT auto-started here (consent lock); free on-device toonify only.
       const ai = UI.ai && UI.ai.key === tk ? UI.ai : null;
       const charImg = i => (ai && ai.imgs && ai.imgs[i]) || (UI.toon && UI.toon.key === tk && UI.toon.v[i]) || d.photo;
       return wrap('camp', `${gdHead('4+', '나의 캐릭터 도착!', '고른 느낌 두 개와 길잡이가 더한 하나로 만든 모습이에요.')}
@@ -979,7 +982,13 @@
     const go = () => SCENE_FILES.forEach(k => { const i = new Image(); i.decoding = 'async'; i.src = `rs/scenes/${k}.webp?v=20261107h`; (window.__rsWarm = window.__rsWarm || []).push(i); });
     (window.requestIdleCallback || (f => setTimeout(f, 400)))(go);
   }
-  function render() {
+  // PWA update safe point: only an idle, persisted home screen (no onboarding, session, result, photo or modal).
+  function pwaSafePoint() { return Boolean(S.profile && !S.session && UI.screen === 'home' && !UI.ov && !UI.share && !UI.campVisit && !UI.obEdit && !UI.draft); }
+  globalThis.ReadySetPwaSafePoint = pwaSafePoint;
+  let safePointQueued = false;
+  function announceSafePoint() { if (safePointQueued || !pwaSafePoint()) return; safePointQueued = true; setTimeout(() => { safePointQueued = false; if (pwaSafePoint()) { try { globalThis.dispatchEvent(new CustomEvent('readyset-safe-point')); } catch (e) { /* no event target */ } } }, 0); }
+  function render() { renderScreen(); announceSafePoint(); }
+  function renderScreen() {
     if (!S.profile && !/^ob/.test(UI.screen || '')) { UI.draft = UI.draft || { name: '', nickname: '', guide: 'dubi', guideNick: '', photo: '', item: '', vibe: '', theme: '', island: '', camp: '' }; UI.screen = 'ob1'; UI.obSay = 0; }
     if (S.session && !['focus', 'record'].includes(UI.screen)) UI.screen = 'focus';
     const v = { home: vHome, setup1: vSetup1, setup2: vBrief, brief: vBrief, focus: vFocus, record: vRecord, result: vResult, history: vHistory, calendar: vCalendar, settings: vSettings, ob1: vOb, ob2: vOb, ob3: vOb, obArrival: vOb, ob4: vOb, ob5: vOb, ob6: vOb, ob7: vOb, ob8: vOb }[UI.screen] || vHome;
@@ -1113,6 +1122,6 @@
   UI.screen = S.session ? 'focus' : 'home';
   if (S.session && S.session.bgmOn && !isPaused(S.session)) { /* autoplay needs a gesture; music button resumes */ S.session.bgmOn = false; save(); }
   render();
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  // service worker registration is owned by ready-pwa-update-v01.js (controlled, safe-point update).
   window.__RS = { get state() { return S; }, ui: UI };
 })();
