@@ -292,7 +292,7 @@ test('Ready scheduled break UI emits BREAK_RETURN only inside an explicit REST b
   await page.goto('http://127.0.0.1:4173/', { waitUntil:'domcontentloaded' });
   const seeded=await page.evaluate((today)=>{
     const now=new Date();
-    const hhmm=d=>\`\${String(d.getHours()).padStart(2,'0')}:\${String(d.getMinutes()).padStart(2,'0')}\`;
+    const hhmm=d=>`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
     const start=new Date(now.getTime()-60000);
     const end=new Date(now.getTime()+10*60000);
     window.ReadySetPlanner.upsertScheduleBuffer({
@@ -345,7 +345,7 @@ test('Ready records MICRO_TASK_COMPLETE only from an explicitly marked completed
   await page.locator('#startBtn').click();
   await page.locator('#completeBtn').click();
   const taskId=await page.evaluate(()=>window.ReadySetRev07.contract().tasks[0].task_id);
-  await page.locator(\`[data-wrap-state="COMPLETED"][data-task-id="\${taskId}"]\`).click();
+  await page.locator(`[data-wrap-state="COMPLETED"][data-task-id="${taskId}"]`).click();
   await page.locator('#rev07ConfirmEnd').click();
   await page.locator('[data-nav="mission"]').first().click();
   await page.locator('#mealStartBtn').click();
@@ -368,7 +368,7 @@ test('Ready emits POST_MEAL_RESTART only after explicit meal start/end then chil
   await page.locator('#startBtn').click();
   await page.locator('#completeBtn').click();
   const taskId=await page.evaluate(()=>window.ReadySetRev07.contract().tasks[0].task_id);
-  await page.locator(\`[data-wrap-state="COMPLETED"][data-task-id="\${taskId}"]\`).click();
+  await page.locator(`[data-wrap-state="COMPLETED"][data-task-id="${taskId}"]`).click();
   await page.locator('#rev07ConfirmEnd').click();
   await page.locator('[data-nav="mission"]').first().click();
   await page.locator('#mealStartBtn').click();
@@ -387,7 +387,7 @@ test('Ready emits SELF_START_IN_FREE_WINDOW only after explicit free-window choi
   await page.goto('http://127.0.0.1:4173/', { waitUntil:'domcontentloaded' });
   await page.evaluate((today)=>{
     const now=new Date();
-    const hhmm=d=>\`\${String(d.getHours()).padStart(2,'0')}:\${String(d.getMinutes()).padStart(2,'0')}\`;
+    const hhmm=d=>`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
     window.ReadySetPlanner.upsertDailyAvailabilityWindow({
       availability_id:'badge_free_now',date:today,
       start:hhmm(new Date(now.getTime()-60000)),
