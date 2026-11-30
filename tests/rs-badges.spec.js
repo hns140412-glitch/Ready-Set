@@ -66,7 +66,15 @@ test('an exploration earns badges and the codex shows them (390x844)', async ({ 
   await page.fill('.task-item input', '익힘책 24~25쪽');
   await tap('[data-act=time][data-t="10"]'); await tap('[data-act=bgm][data-k="off"]');
   await tap('[data-act=toSetup2]'); await tap('[data-act=start]'); await page.waitForTimeout(800);
-  await tap('[data-act=endAsk]'); await tap('[data-act=outcome][data-k="COMPLETED"]'); await tap('[data-act=finish]');
+  await tap('[data-act=endAsk]'); await tap('[data-act=outcome][data-k="COMPLETED"]');
+  // the end sheet offers "이번 탐험에서 해낸 것" chips; one task -> no 어려운/쉬운 것부터; the sheet fits the phone
+  await expect(page.locator('.did-chips button')).toHaveCount(7);
+  await expect(page.locator('.did-chips button.on')).toHaveCount(0);
+  await tap('[data-act=did][data-k="REREAD"]'); await tap('[data-act=did][data-k="CHECK"]'); await tap('[data-act=did][data-k="RESIST"]'); await tap('[data-act=did][data-k="RESIST"]');
+  await expect(page.locator('.did-chips button.on')).toHaveCount(2);
+  const pop = await page.locator('.overlay .pop').boundingBox(); expect(pop.y).toBeGreaterThanOrEqual(0); expect(pop.y + pop.height).toBeLessThanOrEqual(844);
+  await shot('01b-end-sheet');
+  await tap('[data-act=finish]');
   for (let i = 0; i < 12 && await page.locator('[data-act=rvSkip], [data-act=rvClose]').count(); i++) { await page.locator('[data-act=rvSkip], [data-act=rvClose]').first().click(); await page.waitForTimeout(250); }
 
   // the server answered: new-badge cards, one after another, then the codex
@@ -76,18 +84,18 @@ test('an exploration earns badges and the codex shows them (390x844)', async ({ 
   const box = await page.locator('.bdg-card').boundingBox(); expect(box.y).toBeGreaterThanOrEqual(0); expect(box.y + box.height).toBeLessThanOrEqual(844);
   expect(await page.evaluate(() => { const i = document.querySelector('.bdg-card img'); return i.complete && i.naturalWidth > 0; })).toBe(true);
   const slots = sent.map(o => +o.event_id.split(':b')[1]).sort((a, b) => a - b);
-  expect(slots).toEqual([5, 13, 19, 48, 49]); // wrote the detail, one task, quiet, nothing left, 10-minute mission
-  for (let i = 0; i < 8 && await page.locator('.bdg-card').count(); i++) await tap('.bdg-card [data-act=badgeNext]');
+  expect(slots).toEqual([5, 13, 14, 19, 34, 48, 49]); // wrote the detail, one task, fast + checked, quiet, reread, nothing left, 10-minute mission
+  for (let i = 0; i < 10 && await page.locator('.bdg-card').count(); i++) await tap('.bdg-card [data-act=badgeNext]');
   await expect(page.locator('.screen.badges')).toBeVisible();
-  await expect(page.locator('.bdg.on')).toHaveCount(5);
-  await expect(page.locator('.bdg-prog b')).toHaveText('5');
+  await expect(page.locator('.bdg.on')).toHaveCount(7);
+  await expect(page.locator('.bdg-prog b')).toHaveText('7');
   await shot('03-codex-earned');
   // the codex fits the phone: no sideways overflow, grid scrolls inside the screen
   expect(await page.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth && document.scrollingElement.scrollHeight <= innerHeight + 1)).toBe(true);
-  await tap('[data-act=badgeOnly][data-k="EARNED"]'); await expect(page.locator('.bdg')).toHaveCount(5);
+  await tap('[data-act=badgeOnly][data-k="EARNED"]'); await expect(page.locator('.bdg')).toHaveCount(7);
   await tap('.bdg.on'); await expect(page.locator('.bdg-card h3')).not.toHaveText('아직 숨겨진 배지'); await shot('04-badge-detail');
   await tap('.bdg-card [data-act=badgeNext]');
-  await tap('[data-act=badgeOnly][data-k="LOCKED"]'); await expect(page.locator('.bdg')).toHaveCount(55);
+  await tap('[data-act=badgeOnly][data-k="LOCKED"]'); await expect(page.locator('.bdg')).toHaveCount(53);
   await tap('.bdg'); await expect(page.locator('.bdg-card h3')).toHaveText('아직 숨겨진 배지'); await expect(page.locator('.bdg-card .bdg-how')).toBeVisible();
   await shot('05-locked-detail'); await tap('.bdg-card [data-act=badgeNext]');
 

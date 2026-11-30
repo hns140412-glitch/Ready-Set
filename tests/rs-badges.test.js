@@ -39,6 +39,35 @@ s = B.slotsFor(ses({ tasks: [task('t2', 'COMPLETED', { root: 'r1' }), task('t3',
   { carryBefore: [{ root: 'r1', outcome: 'BLOCKED' }], carryAfter: [{ root: 'r3' }] });
 assert.deepEqual(s, [39, 47]);
 
+// did it in pieces: the carried task had been 조금 남았어요 (16, plus 47)
+s = B.slotsFor(ses({ tasks: [task('t2', 'COMPLETED', { root: 'r1' }), task('t3', 'PARTIAL')] }), rec(), { carryBefore: [{ root: 'r1', outcome: 'PARTIAL' }], carryAfter: [{}] });
+assert.deepEqual(s, [16, 47]);
+
+// a 컨디션 pause is looking after itself (58), not a plain self-return (21)
+s = B.slotsFor(ses({ tasks: [task('a', 'COMPLETED'), task('b', 'PARTIAL')], pauses: [{ s: 0, e: 8 * 60000, reason: '컨디션' }] }), rec(), { carryAfter: [{}] });
+assert.deepEqual(s, [58]);
+
+// overran the plan and explained in its own voice (41 with 15 and 53)
+s = B.slotsFor(ses({ tasks: [task('a', 'COMPLETED'), task('b', 'PARTIAL')], recDone: true }), rec({ focusMs: 17 * 60000 }), { carryAfter: [{}] });
+assert.deepEqual(s, [15, 41, 53]);
+
+// week board: today planned, started in a slot left open (or marked free) -> 6; an empty board or a busy slot -> nothing
+const wkDay = (new Date(T0).getDay() + 6) % 7; // T0 is 16:00 = 오후
+const two = [task('a', 'COMPLETED'), task('b', 'PARTIAL')];
+assert.deepEqual(B.slotsFor(ses({ tasks: two }), rec(), { carryAfter: [{}], week: { [wkDay + '-am']: { k: 'fixed', t: '학교' } } }), [6]);
+assert.deepEqual(B.slotsFor(ses({ tasks: two }), rec(), { carryAfter: [{}], week: { [wkDay + '-pm']: { k: 'free', t: '자유 시간' } } }), [6]);
+assert.deepEqual(B.slotsFor(ses({ tasks: two }), rec(), { carryAfter: [{}], week: { [wkDay + '-pm']: { k: 'other', t: '학원' } } }), []);
+assert.deepEqual(B.slotsFor(ses({ tasks: two }), rec(), { carryAfter: [{}], week: {} }), []);
+
+// end-sheet chips: each is the child's own report; 검토 counts only when finished well inside the time; 어려운/쉬운 need 2+ tasks and one side
+s = B.slotsFor(ses({ tasks: two, did: ['REREAD', 'REFLECT', 'RESIST', 'BACK', 'SWITCH', 'CONDITION', 'HARD_FIRST', 'CHECK'] }), rec(), { carryAfter: [{}] });
+assert.deepEqual(s, [22, 33, 34, 45, 50, 52, 57]); // 12 of 15 minutes: no 14
+assert.deepEqual(B.slotsFor(ses({ tasks: two, did: ['CHECK', 'EASY_FIRST'] }), rec({ focusMs: 9 * 60000 }), { carryAfter: [{}] }), [14, 51]);
+assert.deepEqual(B.slotsFor(ses({ tasks: two, did: ['HARD_FIRST', 'EASY_FIRST'] }), rec(), { carryAfter: [{}] }), []);
+assert.deepEqual(B.slotsFor(ses({ tasks: [task('a', 'COMPLETED')], did: ['HARD_FIRST'] }), rec(), { carryAfter: [{}] }), [13]);
+assert.deepEqual(B.slotsFor(ses({ tasks: [task('a', 'PARTIAL')], did: ['REREAD', 'CHECK'] }), rec({ focusMs: 1 }), {}), []); // nothing finished, nothing reported
+assert.deepEqual(B.slotsFor(ses({ tasks: two, did: ['MADE_UP'] }), rec(), { carryAfter: [{}] }), []);
+
 // observations follow the contract exactly and are keyed by session + badge (re-sending never double-counts)
 const obs = B.observationsFor(ses({ id: 'ses_q', tasks: [task('a', 'COMPLETED')] }), rec(), { carryAfter: [] });
 assert.deepEqual(obs.map(o => o.event_id), ['ses_q:b13', 'ses_q:b48']);
@@ -48,4 +77,4 @@ for (const o of obs) {
   assert.equal(o.badge_award_authorized, false); assert.equal(o.economy_mutation_authorized, false); assert.equal(o.catalog_activation_allowed, false);
 }
 assert.deepEqual(B.M[47], ['GOAL_COMPLETE', 'CARRY_OVER_COMPLETE', 'READY_CARRY_OVER_COMPLETION_V1']);
-console.log('PASS rs-badges: 20 Ready badge rules, explicit actions only, contract-exact observations');
+console.log('PASS rs-badges: 33 Ready badge rules, explicit actions only, contract-exact observations');

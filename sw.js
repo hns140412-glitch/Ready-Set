@@ -1,8 +1,8 @@
 /* Ready & Set service worker — approved-design rebuild (2026-11-05).
    Network-first for pages so updates land; cache-first for versioned static assets.
    Removes caches from earlier builds. */
-const CACHE = 'ready-set:rebuild-20261130a';
-const CORE = ['./', './index.html', './rs/rs.css?v=20261130a', './rs/viewport.js?v=20261130a', './rs/crew.js?v=20261130a', './rs/crew-talk.js?v=20261130a', './rs/rs-taky-character-sync.js?v=20261130a', './rs/rs-parent.js?v=20261130a', './rs/reveal.js?v=20261130a', './ready-planner-v01.js?v=20261130a', './rs/rs-badges.js?v=20261130a', './rs/rs-app.js?v=20261130a', './rs/rs-taky-family.mjs?v=20261130a', './rs/taky-family-signin.mjs?v=20261130a', './rs/home-hero.webp', './manifest.webmanifest', './assets/icon-192.png'];
+const CACHE = 'ready-set:rebuild-20261130b';
+const CORE = ['./', './index.html', './rs/rs.css?v=20261130b', './rs/viewport.js?v=20261130b', './rs/crew.js?v=20261130b', './rs/crew-talk.js?v=20261130b', './rs/rs-taky-character-sync.js?v=20261130b', './rs/rs-parent.js?v=20261130b', './rs/reveal.js?v=20261130b', './ready-planner-v01.js?v=20261130b', './rs/rs-badges.js?v=20261130b', './rs/rs-app.js?v=20261130b', './rs/rs-taky-family.mjs?v=20261130b', './rs/taky-family-signin.mjs?v=20261130b', './rs/home-hero.webp', './manifest.webmanifest', './assets/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

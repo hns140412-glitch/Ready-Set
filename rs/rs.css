@@ -1219,3 +1219,15 @@ html.parent-open,html.parent-open body{overflow:hidden}
 .bdg-card .rv-fx { position: absolute; inset: 0; pointer-events: none; }
 @keyframes bdgIn { from { transform: scale(.4) rotate(-12deg); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .bdg-card.new img { animation: none; } }
+/* end sheet: "이번 탐험에서 해낸 것" (badge evidence the child reports itself) */
+.pop .did { margin: 0 0 12px; text-align: left; }
+.pop .did small { display: block; font-size: 13px; font-weight: 800; color: #162e66; margin: 0 2px 6px; }
+.pop .did small em { font-style: normal; font-weight: 600; color: #8a7a5c; margin-left: 4px; }
+.pop .did-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pop .did-chips button { min-height: 34px; padding: 0 11px; border-radius: 999px; font-size: 12.5px; font-weight: 800; letter-spacing: -.02em;
+  background: rgba(255, 255, 255, .6); border: 1px solid rgba(217, 164, 65, .55); color: #162e66; }
+.pop .did-chips button.on { background: linear-gradient(180deg, #2a4fa0, #162e66); border-color: #162e66; color: #fff; }
+/* the end sheet never runs off a short phone: it scrolls inside itself, the two buttons stay reachable at the bottom */
+.overlay .pop.endpop { max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior: contain; }
+.overlay .pop.endpop .outcome { max-height: none; overflow: visible; }
+.overlay .pop.endpop .row2 { position: sticky; bottom: -1px; padding: 8px 0 2px; background: #f6ecd6; box-shadow: 0 -8px 12px -10px rgba(14, 26, 60, .25); }
