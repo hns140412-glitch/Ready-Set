@@ -133,7 +133,7 @@ test('하나 더 and the end-sheet reports reach the badge server (390x844)', as
 
   await tap('[data-act=goSetup]');
   await tap('[data-act=cat][data-cat="재능"]'); await tap('[data-act=opt][data-it="수학"]'); await tap('[data-act=opt][data-it="연산"]'); await tap('[data-act=sheetDone]');
-  await tap('[data-act=time][data-t="15"]'); await tap('[data-act=toSetup2]'); await tap('[data-act=start]'); await page.waitForTimeout(800);
+  await tap('[data-act=time][data-t="15"]'); await tap('[data-act=bgm][data-k="nature"]'); await tap('[data-act=toSetup2]'); await tap('[data-act=start]'); await page.waitForTimeout(800);
   // 다 했어요 -> next, 다 했어요 -> the end sheet with everything answered
   await tap('[data-act=taskAsk]'); await tap('[data-act=taskDone]');
   await tap('[data-act=taskAsk]'); await tap('[data-act=taskDone]');
