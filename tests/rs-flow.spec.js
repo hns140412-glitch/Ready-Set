@@ -128,7 +128,7 @@ for (const [W, H] of [[390, 844], [390, 664]]) {
     await expect(page.locator('[data-act=recIntro]')).toHaveCount(0);
     await page.evaluate(() => { window.RsTakyFamily = { openApp: u => { window.__opened = u; return Promise.resolve(); } }; });
     await tap('[data-act=openApp]');
-    expect(await page.evaluate(() => window.__opened)).toBe('https://hide-seek-taky.netlify.app/');
+    expect(await page.evaluate(() => window.__opened)).toBe('https://dainty-froyo-a6e427.netlify.app/');
     ses = await page.evaluate(() => __RS.state.session);
     expect(ses.apps.length).toBe(1); expect(ses.pauses.length).toBe(0); expect(ses.laps.filter(l => !l.e).length).toBe(1); expect(ses.endAt).toBeFalsy();
     await fits('focus with app shortcut');
