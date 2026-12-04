@@ -70,7 +70,7 @@ for (const [W, H] of [[390, 844], [390, 664]]) {
     // A/B/C are the child's own photo, labelled by the three directions
     await expect(page.locator('.arrival-cards .ac-me img')).toHaveCount(3);
     await expect(page.locator('.arrival-cards .ac-tag').first()).toContainText('호기심');
-    await tap('[data-act=obCharacter][data-k="B"]'); await tap('[data-act=obHood][data-k="forest"]');
+    await tap('[data-act=obCharacter][data-k="B"]'); await tap('[data-act=obHood][data-k="olive"]');
     await fits('arrival');
     await tap('[data-act=obGo]'); await tap('[data-act=obTheme][data-t="항해"]'); await fits('ob5');
     await tap('[data-act=obGo]'); await page.fill('[data-draft=island]', '반짝이는 섬'); await fits('ob6');

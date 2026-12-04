@@ -28,14 +28,15 @@
     streak: [3, 5, 7, 14, 21, 30]
   };
 
+  /* 12/04: every season keeps the app navy sky (case-gap R7); the season shows only in the falling pieces and glow. */
   /* ---- seasonal theme tokens: decoration only, the approved screens keep their composition and colours ---- */
   const SEASONS = {
     base: { name: '기본', piece: 'spark', ink: ['#fdd931', '#fff3b0', '#ffffff'], sky: ['#142a5c', '#203f86'], glow: '#fdd931' },
-    spring: { name: '봄', piece: 'petal', ink: ['#ffb7c9', '#ffd6e0', '#fff0f4'], sky: ['#3a2b63', '#5b4a92'], glow: '#ffc4d4' },
+    spring: { name: '봄', piece: 'petal', ink: ['#ffb7c9', '#ffd6e0', '#fff0f4'], sky: ['#1b2d62', '#2c4788'], glow: '#ffc4d4' },
     summer: { name: '여름', piece: 'drop', ink: ['#7fd8ff', '#bdf0ff', '#fdd931'], sky: ['#0e3a63', '#1a6a9a'], glow: '#9fe6ff' },
-    autumn: { name: '가을', piece: 'leaf', ink: ['#f59a3c', '#e86a3a', '#fdd931'], sky: ['#3b2238', '#6b3a3a'], glow: '#ffb46b' },
+    autumn: { name: '가을', piece: 'leaf', ink: ['#f59a3c', '#e86a3a', '#fdd931'], sky: ['#172a5a', '#2a457e'], glow: '#ffb46b' },
     winter: { name: '겨울', piece: 'flake', ink: ['#ffffff', '#dceeff', '#b8d8ff'], sky: ['#18284d', '#2f4a7a'], glow: '#dceeff' },
-    festive: { name: '축제', piece: 'star', ink: ['#fdd931', '#ef6b45', '#7fd8ff'], sky: ['#1b1f4a', '#3a2a6a'], glow: '#fdd931' }
+    festive: { name: '축제', piece: 'star', ink: ['#fdd931', '#ef6b45', '#7fd8ff'], sky: ['#16285a', '#26407e'], glow: '#fdd931' }
   };
   function seasonOf(date, pref) {
     if (pref && pref !== 'auto') return SEASONS[pref] ? pref : 'base';
