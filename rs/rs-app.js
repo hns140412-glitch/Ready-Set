@@ -200,7 +200,7 @@
     try { navigator.vibrate && navigator.vibrate([180, 90, 180]); } catch (e) { /* noop */ }
   }
   /* ---------------- crew voice lines (REV06 §31-35): rs/voice/<crew>/<key>.mp3, ElevenLabs ---------------- */
-  const VTAG = '20261202a';
+  const VTAG = '20261204a';
   const REC_TXT = {
     'rec-intro': '오? 녹음할 시간이군.', 'rec-alone': '잠깐… 오늘은 나 혼자 듣기 좀 아까운데?', 'rec-fetch': '같이 들어줄 친구 좀 잡아올게!',
     'rec-back': '잡아왔다!', 'g-arrive': '나는 그냥 지나가고 있었는데?', 'rec-listen': '됐고, 이것 좀 같이 들어봐.',
@@ -563,7 +563,7 @@
     // Web fonts are split into unicode-range subsets: load the ones that hold the card's actual Hangul, or canvas falls back per syllable.
     const tTxt = ['탐험 시작 전, 응원 요청!', data.head, shareName(P), gd.name].join(''), hTxt = `“${data.say}”`;
     try { await Promise.all([document.fonts.load('56px Jua', tTxt), document.fonts.load('40px "Gamja Flower"', hTxt)]); } catch (e) { /* system fallback */ }
-    const [scene, crew, me] = await Promise.all([loadImg('rs/scenes/camp.webp?v=20261202a'), loadImg(gd.img), loadImg(profImg(P))]);
+    const [scene, crew, me] = await Promise.all([loadImg('rs/scenes/camp.webp?v=20261204a'), loadImg(gd.img), loadImg(profImg(P))]);
     // parchment + expedition scene band
     const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#fbf3e1'); bg.addColorStop(1, '#efe0bd'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     if (scene) { const sh = scene.width * 420 / W; g.save(); g.globalAlpha = .9; g.drawImage(scene, 0, scene.height * .35, scene.width, sh, 0, 0, W, 420); g.restore();
@@ -691,19 +691,20 @@
       const key = i + '-' + s, it = wk[key], pos = `style="grid-area:${r + 2}/${i + 2}"`;
       if (i === ti && s === todoSlot) { const n = recOf(todayKey).length; return `<button class="wk-cell todo" ${pos} data-act="homeView" data-k="day"><i class="wk-check">✓</i><b>오늘 할 일</b><small>${planTxt ? esc(planTxt) : n ? `탐험 ${n}번 완료` : '탐험 준비'}</small></button>`; }
       if (it) return `<button class="wk-cell ${it.k}" ${pos} data-act="wkCell" data-key="${key}"><b>${esc(it.t)}</b><span>${it.e}</span></button>`;
-      return `<button class="wk-cell free empty" ${pos} data-act="wkCell" data-key="${key}" aria-label="${WK_DAYS[i]}요일 ${s === 'am' ? '오전' : s === 'pm' ? '오후' : '저녁'} 일정 정하기"><b>자유 시간</b><span>⛰️</span></button>`;
+      return `<button class="wk-cell empty" ${pos} data-act="wkCell" data-key="${key}" aria-label="${WK_DAYS[i]}요일 ${s === 'am' ? '오전' : s === 'pm' ? '오후' : '저녁'} 일정 넣기"><span aria-hidden="true">＋</span></button>`;
     };
-    const week = `<div class="wk-head"><img class="wk-map" src="rs/art/home-map.webp?v=20261202a" alt=""><h1>이번 주 여정</h1><p class="wk-sub">오늘도 한 걸음, 더 멋진 너의 이야기를!</p><img class="wk-tent" src="rs/art/home-tent.webp?v=20261202a" alt=""><p class="wk-motto">Same Sky,<br>Different Stories,<br>Together.</p></div>
+    const week = `<div class="wk-head"><img class="wk-map" src="rs/art/home-map.webp?v=20261204a" alt=""><h1>이번 주 여정</h1><p class="wk-sub">오늘도 한 걸음, 더 멋진 너의 이야기를!</p><img class="wk-tent" src="rs/art/home-tent.webp?v=20261204a" alt=""><p class="wk-motto">Same Sky,<br>Different Stories,<br>Together.</p></div>
       <div class="wk-grid">
         ${ti >= 0 ? `<i class="wk-colmark" style="grid-area:1/${ti + 2}/5/${ti + 3}"></i>` : ''}
         ${days.map((d, i) => { const k = ymd(d); return `<button class="wk-day ${i === ti ? 'today' : ''}" style="grid-area:1/${i + 2}" data-act="homeDay" data-day="${k}"><b>${WK_DAYS[i]}</b><small>${i === ti ? '오늘' : `${d.getMonth() + 1}/${d.getDate()}`}</small>${recOf(k).length ? '<i class="wk-dot" aria-label="탐험 기록 있음"></i>' : ''}</button>`; }).join('')}
         ${WK_SLOTS.map(([s, l], r) => `<span class="wk-slot" style="grid-area:${r + 2}/1">${l}</span>${days.map((d, i) => cell(d, i, s, r)).join('')}`).join('')}
       </div>
       <div class="wk-legend"><span><i class="lg-fixed"></i><em>고정 일정<small>(학교 등)</small></em></span><span><i class="lg-todo"></i><em>오늘의 할 일</em></span><span><i class="lg-other"></i><em>다른 일정<small>(학원, 약속 등)</small></em></span><span><i class="lg-free"></i><em>자유 시간</em></span></div>
-      <button class="wk-cheer" data-act="rvWeekHome" aria-label="이번 주 여정 기록 열기"><span aria-hidden="true">⛰️</span>지금의 너도, 멋지게 성장하고 있어!<span aria-hidden="true">🌤️</span></button>
+      ${Object.keys(wk).length ? `<button class="wk-cheer" data-act="rvWeekHome" aria-label="이번 주 여정 기록 열기"><span aria-hidden="true">⛰️</span>지금의 너도, 멋지게 성장하고 있어!<span aria-hidden="true">🌤️</span></button>`
+        : `<div class="wk-start"><p><b>이번 주 지도를 채워 볼까?</b><small>＋ 칸을 누르면 학교·학원·가족 시간을 넣을 수 있어. 매주 똑같이 반복돼.</small></p><button data-act="wkSchool">평일 오전 학교 넣기</button></div>`}
       `;
     const day = UI.homeDay || todayKey, dd = new Date(day + 'T12:00:00'), daily = recOf(day);
-    const dayBody = `<div class="wk-head"><img class="wk-map" src="rs/art/home-map.webp?v=20261202a" alt=""><h1>오늘의 탐험길</h1><p class="wk-sub">작은 계획이, 좋은 하루를 만들어요.</p><img class="wk-tent" src="rs/art/home-tent.webp?v=20261202a" alt=""><p class="wk-motto">Same Sky,<br>Different Stories,<br>Together.</p></div>
+    const dayBody = `<div class="wk-head"><img class="wk-map" src="rs/art/home-map.webp?v=20261204a" alt=""><h1>오늘의 탐험길</h1><p class="wk-sub">작은 계획이, 좋은 하루를 만들어요.</p><img class="wk-tent" src="rs/art/home-tent.webp?v=20261204a" alt=""><p class="wk-motto">Same Sky,<br>Different Stories,<br>Together.</p></div>
       <div class="journey-range"><button data-act="weekMove" data-d="-1" aria-label="이전 날">‹</button><b>${fmt(dd)} (${'일월화수목금토'[dd.getDay()]})</b><button data-act="weekMove" data-d="1" aria-label="다음 날">›</button></div>
       <div class="day-route"><div class="timeline">${daily.map(r => `<article><time>${hhmm(r.startAt)}</time><div><b>${esc(r.tasks.map(t => t.item).join(' · '))}</b><small>${mmss(r.focusMs)} 탐험 기록</small></div></article>`).join('')}<article class="current"><time>${day === todayKey ? hhmm(Date.now()) : '탐험'}</time><div><b>${planTxt ? esc(planTxt) : '새로운 탐험을 시작해요'}</b><button data-act="goSetup">시작하기 →</button></div></article></div></div>
       <div class="week-summary"><h2>이번 주 요약</h2><div><span>기록한 탐험<b>${tasks.length}개</b></span><span>실제 집중 시간<b>${(m => m > 0 && m < 60000 ? '1분 미만' : `${Math.round(m / 60000)}분`)(weekRecs.reduce((n, r) => n + r.focusMs, 0))}</b></span><span class="summary-ring" style="--rate:${rate}%"><strong>${rate}%</strong><small>완료율</small></span></div></div>
@@ -711,9 +712,9 @@
     const ek = UI.wkEdit, pick = ek ? `<div class="wk-pick" role="dialog" aria-label="일정 정하기"><div class="wk-pick-card"><h2>${WK_DAYS[+ek.split('-')[0]]}요일 ${{ am: '오전', pm: '오후', ev: '저녁' }[ek.split('-')[1]]} 일정</h2><p>매주 같은 요일에 반복돼요.</p><div class="wk-pick-grid">${WK_KINDS.map((k, i) => `<button class="wk-cell ${k.k} ${wk[ek] && wk[ek].t === k.t ? 'on' : ''}" data-act="wkSet" data-i="${i}"><b>${k.t}</b><span>${k.e}</span></button>`).join('')}</div><div class="wk-pick-row"><button class="gd-btn" data-act="wkSet" data-i="-1">비우기</button><button class="gd-btn navy" data-act="wkClose">닫기</button></div></div></div>` : '';
     return `<section class="screen wk">
       <div class="wk-bg"><img src="rs/scenes/home-header.webp" alt=""></div>
-      <header class="wk-top"><img class="wk-art" src="rs/art/home-top.webp?v=20261202a" alt="TAKY Ready &amp; Set. 좋은 친구와 어디든 멋진 이야기가 시작돼!"><button class="wk-me" data-act="nav" data-to="settings" aria-label="내 정보"><img src="${profImg(P) || g.face}" alt=""></button></header>
+      <header class="wk-top"><img class="wk-art" src="rs/art/home-top.webp?v=20261204a" alt="TAKY Ready &amp; Set. 좋은 친구와 어디든 멋진 이야기가 시작돼!"><button class="wk-me" data-act="nav" data-to="settings" aria-label="내 정보"><img src="${profImg(P) || g.face}" alt=""></button></header>
       <div class="wk-card">${UI.homeView === 'day' ? dayBody : week}</div>
-      <div class="wk-props"><img src="rs/art/home-props.webp?v=20261202a" alt=""><button class="wk-cta" data-act="homeView" data-k="${UI.homeView === 'day' ? 'week' : 'day'}">${I.cal}<span>${UI.homeView === 'day' ? '이번 주 보기' : '오늘 보기'}</span><b aria-hidden="true">›</b></button></div>
+      <div class="wk-props"><img src="rs/art/home-props.webp?v=20261204a" alt=""><button class="wk-cta" data-act="homeView" data-k="${UI.homeView === 'day' ? 'week' : 'day'}">${I.cal}<span>${UI.homeView === 'day' ? '이번 주 보기' : '오늘 보기'}</span><b aria-hidden="true">›</b></button></div>
       <nav class="journey-nav wk-nav"><button class="${UI.homeView === 'day' ? '' : 'on'}" data-act="homeView" data-k="week">${I.home}<span>이번 주 여정</span></button><button data-act="goSetup">${I.target}<span>탐험하기</span></button><button data-act="campView">${MAP_IC}<span>베이스캠프</span></button><button data-act="editGuide">${I.chat}<span>친구들</span></button><button data-act="nav" data-to="settings">${I.gear}<span>더보기</span></button></nav>
       ${pick}
     </section>`;
@@ -1030,7 +1031,7 @@
     if (kind === 'sky') mid = `<rect y="318" width="400" height="82" fill="#3f86c2"/><path d="M140 322 Q190 270 250 322Z" fill="#4c8a52"/>${[60, 300].map(x => `<ellipse cx="${x}" cy="120" rx="44" ry="16" fill="#fff" opacity=".85"/>`).join('')}`;
     return `<svg class="plate" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sk-${kind}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="400" height="400" fill="url(#sk-${kind})"/>${kind === 'sky' ? '' : mtn}${mid}${kind === 'base' || kind === 'camp' ? pines(kind === 'base' ? 300 : 292, '#2f5b45') : ''}</svg>`;
   }
-  const sceneBg = k => SCENE_FILES.includes(k) ? `<img class="plate" src="rs/scenes/${k}.webp?v=20261202a" alt="">` : plate(k);
+  const sceneBg = k => SCENE_FILES.includes(k) ? `<img class="plate" src="rs/scenes/${k}.webp?v=20261204a" alt="">` : plate(k);
   const gdHead = (n, t, sub) => `<header class="gd-head${n ? '' : ' no-step'}">${n ? `<span class="gd-no">${n}</span>` : ''}<h1>${t}</h1><p>${sub}</p></header>`;
   const gdDots = n => `<div class="gd-dots" aria-label="${n}/8 단계">${Array.from({length: 5}, (_, i) => `<i class="${i < Math.ceil(n * 5 / 8) ? 'on' : ''}"></i>`).join('')}</div>`;
   const arrow = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
@@ -1038,7 +1039,7 @@
   // ob1 meet screen: [core index, bubble box, tap box over the figure, name colour] in mockup pixels, mockup reading order.
   const OB1_MEET = [[1, [42, 598, 218, 724], [40, 720, 300, 1060], '#e0457b'], [2, [388, 642, 568, 754], [300, 680, 560, 1060], '#233f8f'], [3, [670, 678, 826, 804], [560, 735, 830, 1060], '#7a3d1c'],
     [0, [34, 1000, 208, 1094], [20, 1100, 300, 1440], '#233f8f'], [4, [390, 1010, 556, 1118], [300, 1120, 545, 1440], '#233f8f'], [5, [678, 996, 844, 1100], [545, 1102, 830, 1440], '#233f8f']];
-  const ART_V = '20261202a';
+  const ART_V = '20261204a';
   const OB1_PEAK = '<svg class="m1-peak" viewBox="0 0 64 30" aria-hidden="true"><path d="M2 28 L22 6 L31 16 L40 4 L62 28" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M15 28 L26 17 L31 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>';
   const OB1_COMPASS = '<svg class="m1-compass" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="21" fill="none" stroke="currentColor" stroke-width="3"/><path d="M32 2 L36 28 L62 32 L36 36 L32 62 L28 36 L2 32 L28 28Z" fill="currentColor"/><path d="M32 12 L34.5 29.5 L32 32 L29.5 29.5Z" fill="#fff" opacity=".9"/><circle cx="32" cy="32" r="3" fill="#fff"/></svg>';
   const OB1_LOGO = '<svg class="m1-mark" viewBox="0 0 200 128" aria-hidden="true"><path d="M58 70 L92 22 L104 38 L112 28 L142 70" fill="#1d3577" stroke="#fff" stroke-width="7" stroke-linejoin="round"/><path d="M84 34 L92 22 L100 33 L94 30 L89 36Z" fill="#fff"/><text x="100" y="118" text-anchor="middle" font-family="Jua, Pretendard Variable, sans-serif" font-size="62" font-weight="900" fill="#1d3577" stroke="#fff" stroke-width="10" paint-order="stroke" letter-spacing="-1">TAKY</text></svg>';
@@ -1050,7 +1051,8 @@
     return true;
   }
   // On-device cartoon look for the child's photo (no upload): smooth, posterize, ink edges, per-style tint.
-  function toonify(src, v) {
+  function toonify(src, v, tone) {
+    const tw = 1 + (tone || 0) * .045; // 피부 톤: warmer/brighter (+) or cooler/paler (-), applied to the on-device toon only
     return new Promise((res, rej) => {
       const im = new Image();
       im.onload = () => {
@@ -1076,7 +1078,7 @@
           let r = b[i * 4], gg = b[i * 4 + 1], bb = b[i * 4 + 2]; const l = (r + gg + bb) / 3;
           r = l + (r - l) * T[3]; gg = l + (gg - l) * T[3]; bb = l + (bb - l) * T[3];
           const ink = e > 26 ? .4 : 1;
-          p[i * 4] = qz(r * T[0]) * ink; p[i * 4 + 1] = qz(gg * T[1]) * ink; p[i * 4 + 2] = qz(bb * T[2]) * ink;
+          p[i * 4] = qz(r * T[0] * tw) * ink; p[i * 4 + 1] = qz(gg * T[1] * (1 + (tw - 1) * .55)) * ink; p[i * 4 + 2] = qz(bb * T[2] * (1 + (tw - 1) * .2)) * ink;
         }
         x.putImageData(d, 0, 0); res(c.toDataURL('image/jpeg', .86));
       };
@@ -1099,6 +1101,14 @@
   }
   function shrink(src, w) {
     return new Promise(res => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = w; c.height = Math.round(im.height * w / im.width); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .85)); }; im.onerror = () => res(src); im.src = src; });
+  }
+  // Hood colours of approved mockup 01 (7), plus the earlier four kept so saved profiles still render.
+  const HOODS = [['blue', '파랑'], ['olive', '올리브'], ['orange', '주황'], ['pink', '분홍'], ['beige', '베이지'], ['purple', '보라'], ['navy', '네이비']];
+  // ob4: each feeling card shows the child's own photo drawn in that feeling (on-device toon, mockup 02). No photo -> scenery only.
+  function vibeToons(d) {
+    if (!d.photo) return {};
+    if (!(UI.vtoon && UI.vtoon.key === d.photo)) { const key = d.photo; UI.vtoon = { key, v: {} }; VIBES.forEach(([k]) => toonify(d.photo, k).then(u => { if (UI.vtoon && UI.vtoon.key === key) { UI.vtoon.v[k] = u; if (UI.screen === 'ob4') render(); } }).catch(() => {})); }
+    return UI.vtoon.v;
   }
   function vOb() {
     const d = UI.draft; const s = UI.screen; const g = CREW.get(d.guide);
@@ -1141,7 +1151,7 @@
     }
     if (s === 'ob3') {
       return wrap('camp', `${gdHead(3, '사진 찍기 / 사진 보관함 등록', '지금의 너를 기록해요. 탐험 여정에 특별한 추억이 될 거예요!')}
-        <div class="gd-photo pd"><img class="pd-bg" src="rs/art/photo-desk.webp?v=20261202a" alt=""><div class="pd-frame">${d.photo ? `<img src="${d.photo}" alt="내 사진">` : `<span class="pd-empty"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h5l2-3h4l2 3h5v13H3z"/><circle cx="12" cy="13" r="4"/></svg>내 사진</span>`}</div></div>
+        <div class="gd-photo pd"><img class="pd-bg" src="rs/art/photo-desk.webp?v=20261204a" alt=""><div class="pd-frame">${d.photo ? `<img src="${d.photo}" alt="내 사진">` : `<span class="pd-empty"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h5l2-3h4l2 3h5v13H3z"/><circle cx="12" cy="13" r="4"/></svg>내 사진</span>`}</div></div>
         <div class="gd-photo-btns"><label class="gd-btn navy"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h5l2-3h4l2 3h5v13H3z"/><circle cx="12" cy="13" r="4"/></svg>사진 찍기<input type="file" accept="image/*" capture="user" data-photo hidden></label><label class="gd-btn">사진 보관함에서 선택<input type="file" accept="image/*" data-photo hidden></label></div><div class="photo-recent" aria-label="이 기기에서 고른 최근 사진">${Array.from({length:4},(_,i)=>(d.recentPhotos||[])[i]?`<button data-act="obRecent" data-i="${i}" aria-label="최근 사진 ${i+1} 선택"><img src="${d.recentPhotos[i]}" alt="최근 사진 ${i+1}"></button>`:`<span aria-label="빈 사진 자리">${I.book}</span>`).join('')}</div>
         <p class="gd-preview" id="ob3Photo">${!d.photo ? '이 사진은 탐험 여정 속에서 프로필로 사용돼요!' : d.charReq === 'REQUESTED' ? '탐험본부에 요청했어요! 승인되면 내 카드가 도착해요 ✎' : `<button class="gd-req" data-act="obCharReq" ${d.charReq === 'SENDING' ? 'disabled' : ''}>${d.charReq === 'SENDING' ? '요청 보내는 중…' : d.charReq === 'FAILED' ? '다시 요청하기 ›' : '이 사진으로 캐릭터 요청하기 ›'}</button>`}</p><div class="gd-names"><label>닉네임 <small>공유할 때 앞</small><input class="gd-field" data-draft="nickname" value="${esc(d.nickname)}" placeholder="예: 별이" maxlength="10" autocomplete="off"></label><label>이름 <small>괄호 안</small><input class="gd-field" data-draft="name" value="${esc(d.name)}" placeholder="예: 김하늘" maxlength="10" autocomplete="off"></label></div>
         <p class="gd-preview">공유 이름: <b id="pvName">${esc(shareName({ nickname: d.nickname.trim(), name: d.name.trim() }) || '닉네임(이름)')}</b></p>
@@ -1149,25 +1159,28 @@
     }
     if (s === 'obArrival') {
       const choice = d.character || 'A', hood = d.hood || 'navy';
-      const dirs = vibeDirs(d), tk = d.photo + '|' + dirs.join();
-      if (d.photo && !(UI.toon && UI.toon.key === tk)) { UI.toon = { key: tk, v: [] }; Promise.all(dirs.map(v => toonify(d.photo, v))).then(v => { if (UI.toon && UI.toon.key === tk) { UI.toon.v = v; if (UI.screen === 'obArrival') render(); } }).catch(() => {}); }
-      if (d.photo) aiCharacters(d, dirs, tk);
-      const ai = UI.ai && UI.ai.key === tk ? UI.ai : null;
-      const charImg = i => (ai && ai.imgs && ai.imgs[i]) || (UI.toon && UI.toon.key === tk && UI.toon.v[i]) || d.photo;
+      const dirs = vibeDirs(d), tone = d.tone || 0, tk = d.photo + '|' + dirs.join() + '|' + tone;
+      if (d.photo && !(UI.toon && UI.toon.key === tk)) { UI.toon = { key: tk, v: (UI.toon && UI.toon.v) || [] }; Promise.all(dirs.map(v => toonify(d.photo, v, tone))).then(v => { if (UI.toon && UI.toon.key === tk) { UI.toon.v = v; if (UI.screen === 'obArrival') render(); } }).catch(() => {}); }
+      if (d.photo) aiCharacters(d, dirs, d.photo + '|' + dirs.join());
+      const ai = UI.ai && UI.ai.key === d.photo + '|' + dirs.join() ? UI.ai : null;
+      const charImg = i => (ai && ai.imgs && ai.imgs[i]) || (UI.toon && UI.toon.v[i]) || d.photo;
       return wrap('camp', `${gdHead('4+', '네 캐릭터가 도착했어!', '너와 꼭 닮은 탐험가가 여기 있어. 어떤 모습이 가장 마음에 들어?')}
         <div class="arrival-cards hood-${hood}">${dirs.map((v, i) => ['ABC'[i], VIBE_DIR[v][0], VIBE_DIR[v][1]]).map(([k,t,q],i)=>`<button data-act="obCharacter" data-k="${k}" class="${choice===k?'on':''}" aria-pressed="${choice===k}" aria-label="${k} ${t}"><span class="ac-tag"><b>${k}</b>${t}</span><i class="ac-check" aria-hidden="true">✓</i>${d.photo ? `<span class="ac-me ${ai && ai.imgs ? 'ai' : ''}"><img src="${charImg(i)}" alt="${k} 모습의 나"></span>` : `<img src="${CREW.core[i].img}" alt="">`}<em>“${q}”</em></button>`).join('')}</div>
         ${d.photo && ai && ai.state === 'pending' ? '<p class="ai-note" role="status">AI가 너의 2.5D 캐릭터를 그리는 중이에요… (1분쯤 걸려요)</p>' : ''}
-        <div class="arrival-crew group" aria-hidden="true"><img src="rs/art/ob1-crew.webp?v=20261202a" alt=""></div>
-        <p class="gd-label">후드 색을 골라볼까?<small>선택한 색이 네 캐릭터와 탐험대 친구들에게 적용돼. 우리는 하나의 팀이니까!</small></p><div class="hood-options">${[['navy','네이비'],['gold','골드'],['forest','숲 초록'],['rose','로즈']].map(([k,n])=>`<button class="hood-${k} ${hood===k?'on':''}" data-act="obHood" data-k="${k}" aria-pressed="${hood===k}" aria-label="${n}"><i></i><span>${n}</span></button>`).join('')}</div>
+        ${d.photo ? `<div class="alike"><div class="alike-h"><span class="alike-ic" aria-hidden="true">☺</span><p><b>조금 더 닮게 맞춰볼까?</b><small>사진과 비교하며 네 모습을 맞춰 봐.</small></p><img src="${d.photo}" alt="내 사진"></div>
+          <label class="alike-tone"><span>☀ 피부 톤</span><input type="range" min="-2" max="2" step="1" value="${tone}" data-tone aria-label="피부 톤"><em>${['더 밝게', '조금 밝게', '사진 그대로', '조금 따뜻하게', '더 따뜻하게'][tone + 2]}</em></label>
+          <p class="alike-note">${ai && ai.imgs ? '얼굴형·눈 모양·헤어는 AI 캐릭터에 반영됐어요.' : '얼굴형·눈 모양·헤어 맞춤은 AI 캐릭터가 켜지면 열려요.'}</p></div>`
+          : `<div class="arrival-crew group" aria-hidden="true"><img src="rs/art/ob1-crew.webp?v=20261204a" alt=""></div>`}
+        <p class="gd-label">후드 색을 골라볼까?<small>선택한 색이 네 캐릭터와 탐험대 친구들에게 적용돼. 우리는 하나의 팀이니까!</small></p><div class="hood-options">${HOODS.map(([k,n])=>`<button class="hood-${k} ${hood===k?'on':''}" data-act="obHood" data-k="${k}" aria-pressed="${hood===k}" aria-label="${n}"><i></i><span>${n}</span></button>`).join('')}</div>
         <p class="gd-hand">다른 우리가, 더 멋진 이야기를 만든다!</p>
         ${gdCta('obGo', '이 캐릭터로 시작하기', true)}`);
     }
     if (s === 'ob4') {
       return wrap('camp', `${gdHead(4, '아이템 선정 + 느낌 고르기', '탐험에 꼭 필요한 아이템 하나와, 너다운 느낌 두 개를 골라보세요! 동행 탐험대원이 하나를 더해 너만의 캐릭터 세 가지를 만들어요.')}
         <p class="gd-label">탐험 아이템 <small>(하나만 선택)</small></p>
-        <div class="gd-items">${ITEMS.map(([k, n]) => `<button class="${d.item === k ? 'on' : ''}" data-act="obItem" data-k="${k}" aria-pressed="${d.item === k}"><img src="rs/items/${k}.webp?v=20261202a" alt=""><span>${n}</span></button>`).join('')}</div>
+        <div class="gd-items">${ITEMS.map(([k, n]) => `<button class="${d.item === k ? 'on' : ''}" data-act="obItem" data-k="${k}" aria-pressed="${d.item === k}"><img src="rs/items/${k}.webp?v=20261204a" alt=""><span>${n}</span></button>`).join('')}</div>
         <p class="gd-label">어떤 느낌이 더 너 같아? <small>두 개 고르면, 세 번째는 ${esc(josa(guideNick(d), '이', '가'))} 골라줘요</small></p>
-        <div class="gd-vibes">${(() => { const pk = d.vibes || [], sy = vibeSys(pk); return VIBES.map(([k, n, t]) => { const i = pk.indexOf(k), sys = sy === k; return `<button class="v-${k} ${i >= 0 ? 'on' : ''} ${sys ? 'sys' : ''}" data-act="obVibe" data-k="${k}" aria-pressed="${i >= 0}" ${i < 0 && pk.length >= 2 ? 'disabled' : ''}>${i >= 0 ? `<em class="v-no">${i + 1}</em>` : sys ? `<em class="v-no g">${esc(guideNick(d))} 픽</em>` : ''}<i style="background-image:url(rs/scenes/vibe-${k}.webp)"></i><b>${n}</b><span>${t}</span></button>`; }).join(''); })()}</div>
+        <div class="gd-vibes">${(() => { const pk = d.vibes || [], sy = vibeSys(pk), vt = vibeToons(d); return VIBES.map(([k, n, t]) => { const i = pk.indexOf(k), sys = sy === k; return `<button class="v-${k} ${i >= 0 ? 'on' : ''} ${sys ? 'sys' : ''}" data-act="obVibe" data-k="${k}" aria-pressed="${i >= 0}" ${i < 0 && pk.length >= 2 ? 'disabled' : ''}>${i >= 0 ? `<em class="v-no">${i + 1}</em>` : sys ? `<em class="v-no g">${esc(guideNick(d))} 픽</em>` : ''}<i style="background-image:url(rs/scenes/vibe-${k}.webp)">${vt[k] ? `<img class="v-me" src="${vt[k]}" alt="">` : ''}</i><b>${n}</b><span>${t}</span></button>`; }).join(''); })()}</div>
         <p class="gd-hand" id="ob4Hint">${(d.vibes || []).length === 2 ? (d.item ? '좋아! 이 세 가지 느낌으로 너의 모습을 만들어 볼게!' : '탐험 아이템도 하나 골라줘!') : (d.vibes || []).length === 1 ? '느낌을 하나 더 골라줘! (1/2)' : d.item ? '너다운 느낌 두 개를 골라줘! (0/2)' : '이제, 너만의 탐험대 캐릭터가 준비되고 있어요!'}</p>
         ${gdDots(4)}${gdCta('obGo', obOk(d, s) ? '다음으로' : !d.item ? '아이템을 골라주세요' : '느낌 두 개를 골라주세요', obOk(d, s))}`);
     }
@@ -1316,7 +1329,7 @@
   let scenesWarm = false;
   function preloadScenes() {
     if (scenesWarm) return; scenesWarm = true;
-    const go = () => SCENE_FILES.forEach(k => { const i = new Image(); i.decoding = 'async'; i.src = `rs/scenes/${k}.webp?v=20261202a`; (window.__rsWarm = window.__rsWarm || []).push(i); });
+    const go = () => SCENE_FILES.forEach(k => { const i = new Image(); i.decoding = 'async'; i.src = `rs/scenes/${k}.webp?v=20261204a`; (window.__rsWarm = window.__rsWarm || []).push(i); });
     (window.requestIdleCallback || (f => setTimeout(f, 400)))(go);
   }
   function render() {
@@ -1388,6 +1401,7 @@
     homeView: e => { UI.homeView=e.dataset.k; go('home'); },
     weekMove: e => { if(UI.homeView==='day') { const date=new Date((UI.homeDay||ymd(Date.now()))+'T12:00:00'); date.setDate(date.getDate()+Number(e.dataset.d)); UI.homeDay=ymd(date); } else { UI.weekOffset=(UI.weekOffset||0)+Number(e.dataset.d); } render(); },
     wkCell: e => { UI.wkEdit = e.dataset.key; render(); },
+    wkSchool: () => { const wk = S.week = S.week || {}, k = WK_KINDS[0]; for (let i = 0; i < 5; i++) if (!wk[i + '-am']) wk[i + '-am'] = { k: k.k, t: k.t, e: k.e }; save(); toast('평일 오전에 학교를 넣었어요. 다른 칸도 눌러 채워 봐요'); render(); },
     wkSet: e => { const i = +e.dataset.i, wk = S.week = S.week || {}; if (UI.wkEdit) { if (i < 0) delete wk[UI.wkEdit]; else { const k = WK_KINDS[i]; wk[UI.wkEdit] = { k: k.k, t: k.t, e: k.e }; } save(); } UI.wkEdit = null; render(); },
     wkClose: () => { UI.wkEdit = null; render(); },
     homeDay: e => { UI.homeDay=e.dataset.day; UI.homeView='day'; render(); },
@@ -1499,6 +1513,7 @@
     obClear: e => { UI.draft[e.dataset.k]=''; render(); },
     obCharacter: e => { UI.draft.character = e.dataset.k; render(); },
     obHood: e => { UI.draft.hood = e.dataset.k; render(); },
+    obTone: e => { UI.draft.tone = Math.max(-2, Math.min(2, Math.round(+e.value || 0))); render(); },
     obItem: e => { UI.draft.item = e.dataset.k; render(); },
     obVibe: e => { const d = UI.draft, k = e.dataset.k, a = d.vibes || (d.vibes = []); const i = a.indexOf(k); if (i >= 0) a.splice(i, 1); else if (a.length < 2) a.push(k); d.vibe = a[0] || ''; d.vibeSys = vibeSys(a); render(); },
     obTheme: e => { UI.draft.theme = e.dataset.t; render(); },
@@ -1520,7 +1535,7 @@
     if (t.dataset.draft) { UI.draft[t.dataset.draft] = t.value; const pv = $('#pvName'); if (pv) pv.textContent = shareName({ nickname: UI.draft.nickname.trim(), name: UI.draft.name.trim() }) || '닉네임(이름)'; const nb = $('#obNext'); if (nb) nb.disabled = !obOk(UI.draft, UI.screen); }
     if (t.dataset.prof) { const k = t.dataset.prof; const v = t.value.trim(); if (k === 'nickname' && !v) return; S.profile[k] = v; save(); }
   });
-  app.addEventListener('change', e => { if (e.target.dataset.prof) render(); if (e.target.dataset.photo !== undefined) obPhoto(e.target.files && e.target.files[0]); });
+  app.addEventListener('change', e => { if (e.target.dataset.tone !== undefined) A.obTone(e.target); if (e.target.dataset.prof) render(); if (e.target.dataset.photo !== undefined) obPhoto(e.target.files && e.target.files[0]); });
 
   /* ---------------- boot ---------------- */
   UI.screen = S.session ? 'focus' : 'home';
